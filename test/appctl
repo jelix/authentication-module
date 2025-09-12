@@ -10,6 +10,7 @@ if [ "$COMMAND" == "" ]; then
     echo "- composer-install: install php packages"
     echo "- composer-update: update php packages"
     echo "- install: launch the installer of the application"
+    echo "- install-admin: setup an administrator for the admin"
     echo "- init-data: setup initial accounts. To do after an installation"
     echo "- ldap-reset: delete and recreate ldap entries"
     echo "- ldap-shell: launch a shell into the ldap container"
@@ -68,6 +69,15 @@ case $COMMAND in
     pgsql)
        docker exec -it --user postgres -e PGPASSWORD="jelix" ${CONTAINER_PREFIX}_pgsql psql --username=test_user testapp
        ;;
+    install-admin)
+        docker exec -t -i ${CONTAINER_PREFIX}_php /bin/bash -c 'php test/testapp/console.php account:create admin admin@example.com'
+        docker exec -t -i ${CONTAINER_PREFIX}_php /bin/bash -c 'php test/testapp/console.php account:login:create -b daotablesqlite admin -p adminpass'
+        docker exec -t -i ${CONTAINER_PREFIX}_php /bin/bash -c 'php test/testapp/console.php acl2user:register admin'
+        docker exec -t -i ${CONTAINER_PREFIX}_php /bin/bash -c 'php test/testapp/console.php acl2user:addgroup admin admins'
+        docker exec -t -i ${CONTAINER_PREFIX}_php /bin/bash -c 'php test/testapp/console.php acl2:add admins auth.idpadmin.view'
+        docker exec -t -i ${CONTAINER_PREFIX}_php /bin/bash -c 'php test/testapp/console.php acl2:add admins auth.idpadmin.edit'
+        echo "admin account created, login admin, password adminpass"
+    ;;
     *)
         echo "wrong command"
         exit 2
