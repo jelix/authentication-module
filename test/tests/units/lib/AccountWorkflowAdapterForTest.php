@@ -1,6 +1,7 @@
 <?php
 
 
+use Jelix\Authentication\Core\AuthSession\AuthUser;
 use Jelix\Authentication\Core\Workflow\AccountWorkflowAdapterInterface;
 use Jelix\Authentication\Core\Workflow\WorkflowAction;
 use Jelix\Authentication\Core\Workflow\WorkflowState;
@@ -21,7 +22,7 @@ class AccountWorkflowAdapterForTest implements AccountWorkflowAdapterInterface
 
     protected $accountToFind;
 
-    public function setAccountToFind(?AccountForTest $account = null)
+    public function testSetAccountToFind(?AccountForTest $account = null)
     {
         $this->accountToFind = $account;
         $this->searchResult = self::SEARCH_RESULT_ACCOUNT_FOUND;
@@ -52,18 +53,18 @@ class AccountWorkflowAdapterForTest implements AccountWorkflowAdapterInterface
 
     protected $createAccountAction = null;
 
-    public function setActionToCreateAccount(?WorkflowAction $createAccountAction = null)
+    public function testSetActionToCreateAccount(?WorkflowAction $createAccountAction = null)
     {
         $this->createAccountAction = $createAccountAction;
         if ($createAccountAction) {
             $this->searchResult = self::SEARCH_RESULT_ACCOUNT_TO_CREATE;
         }
         else {
-            $this->createMissingAccount = 0;
+            //$this->createMissingAccount = 0;
         }
     }
 
-    public function getActionToCreateAccount() : ?WorkflowAction
+    public function getActionToCreateAccount(AuthUser $user) : ?WorkflowAction
     {
         return $this->createAccountAction;
     }

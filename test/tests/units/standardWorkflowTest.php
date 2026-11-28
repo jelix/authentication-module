@@ -316,7 +316,7 @@ class standardWorkflowTest extends TestCase
         $sfAction = new \jSelectorDebugAction('classic', 'testapp', 'secondfactor:index');
         $valAction = new \jSelectorDebugAction('classic', 'testapp', 'validation:index');
 
-        $this->accountManager->setActionToCreateAccount(
+        $this->accountManager->testSetActionToCreateAccount(
             new Workflow\WorkflowAction('/url-create-account', [
                 $createAccountAction
         ]));
@@ -414,8 +414,8 @@ class standardWorkflowTest extends TestCase
 
     public function testCheckAccountSetAccountPropagates()
     {
-        $this->accountManager->setActionToCreateAccount(null);
-        $this->accountManager->setAccountToFind(new AccountForTest('123', 'bob', 'Bobold Morane', 'bob-old@example.com'));
+        $this->accountManager->testSetActionToCreateAccount(null);
+        $this->accountManager->testSetAccountToFind(new AccountForTest('123', 'bob', 'Bobold Morane', 'bob-old@example.com'));
 
         $sfAction = new \jSelectorDebugAction('classic', 'testapp', 'secondfactor:index');
         $valAction = new \jSelectorDebugAction('classic', 'testapp', 'validation:index');

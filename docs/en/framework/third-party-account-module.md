@@ -85,7 +85,7 @@ The adapter to set the account into the session
 To give this object to the authentication system during the authentication
 process, you must create an object implementing the  `Jelix\Authentication\Core\Workflow\AccountWorkflowAdapterInterface` interface.
 
-Its class should be indicated into the `accountWorkflowAdapter` configuration parameter of 
+This class should be indicated into the `accountWorkflowAdapter` configuration parameter of 
 the `authentication` section.
 
 The object is called during the `get_account` step of the authentication workflow.
@@ -116,7 +116,7 @@ class myGetAccountObject implements AccountWorkflowAdapterInterface
         return AccountWorkflowAdapterInterface::SEARCH_RESULT_ACCOUNT_NOT_FOUND;
     }
 
-    public function getActionToCreateAccount() : ?WorkflowAction
+    public function getActionToCreateAccount(AuthUser $user) : ?WorkflowAction
     {
         return null;
     }
@@ -176,7 +176,7 @@ class myGetAccountObject implements AccountWorkflowAdapterInterface
         return AccountWorkflowAdapterInterface::SEARCH_RESULT_ACCOUNT_CREATED;
     }
 
-    public function getActionToCreateAccount() : ?WorkflowAction
+    public function getActionToCreateAccount(AuthUser $user) : ?WorkflowAction
     {
         return null;
     }
@@ -223,7 +223,7 @@ class myGetAccountObject implements AccountWorkflowAdapterInterface
         return AccountWorkflowAdapterInterface::SEARCH_RESULT_ACCOUNT_TO_CREATE;
     }
 
-    public function getActionToCreateAccount() : ?WorkflowAction
+    public function getActionToCreateAccount(AuthUser $user) : ?WorkflowAction
     {
         // the url to redirect immediately, to fill the account form
         $formUrl = jUrl::get('myaccountmodule~createaccount:form');

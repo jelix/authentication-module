@@ -33,6 +33,6 @@ class CreateAccountStep extends AbstractStep
      */
     public function startStep($transition, WorkflowState $workflowState)
     {
-        $this->workflowState->setActions([$this->accountManager->getActionToCreateAccount()]);
+        $this->workflowState->setActions([$this->accountManager->getActionToCreateAccount($workflowState->getTemporaryUser())]);
     }
 }

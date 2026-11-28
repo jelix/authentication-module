@@ -9,6 +9,8 @@
 
 namespace Jelix\Authentication\Core\Workflow;
 
+use Jelix\Authentication\Core\AuthSession\AuthUser;
+
 /**
  * Interface for object managing accounts and used during the workflow authentication
  *
@@ -65,11 +67,14 @@ interface AccountWorkflowAdapterInterface
     public function searchAccount(WorkflowState $workflowState) : int;
 
     /**
+     *
      * When an account has to be created with some controllers (searchAccount has returned SEARCH_RESULT_ACCOUNT_TO_CREATE),
      * this method should return all the action involved into the account creation
      *
+     * @param AuthUser $user
+     *
      * @return WorkflowAction
      */
-    public function getActionToCreateAccount() : ?WorkflowAction;
+    public function getActionToCreateAccount(AuthUser $user) : ?WorkflowAction;
 
 }

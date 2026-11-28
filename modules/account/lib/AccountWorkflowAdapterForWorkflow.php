@@ -7,6 +7,7 @@
 namespace Jelix\Authentication\Account;
 
 use Jelix\Authentication\Account\Notification\AuthenticationNotifier;
+use Jelix\Authentication\Core\AuthSession\AuthUser;
 use Jelix\Authentication\Core\Workflow\AccountWorkflowAdapterInterface;
 use Jelix\Authentication\Core\Workflow\Step\StepException;
 use Jelix\Authentication\Core\Workflow\WorkflowAction;
@@ -104,7 +105,7 @@ class AccountWorkflowAdapterForWorkflow implements AccountWorkflowAdapterInterfa
         return $result;
     }
 
-    public function getActionToCreateAccount() : ?WorkflowAction
+    public function getActionToCreateAccount(AuthUser $user) : ?WorkflowAction
     {
         return null;
     }
