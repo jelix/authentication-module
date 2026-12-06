@@ -43,12 +43,13 @@ Documentation for integration into a Jelix application, and for core developers 
 
 All code lives under `modules/`. Each module follows the Jelix module structure (module.xml for metadata/dependencies/autoload, controllers/, lib/, plugins/, daos/, install/, locales/, templates/).
 
-**Module dependency chain:** `authcore` ← `account` ← `accountadmin`, and `authcore` ← `authloginpass`.
+**Module dependency chain:** `authcore` ← `account` ← `accountadmin`, `authcore` ← `authloginpass` and `authcore` ← `authadmin`.
 
 - **authcore** — Core authentication engine. Namespace: `Jelix\Authentication\Core`. Contains the workflow engine, session management, identity provider interface, and the `jAuthentication` static facade (the main entry point for application code).
 - **authloginpass** — Login/password identity provider. Namespace: `Jelix\Authentication\LoginPass`. Supports pluggable backends (database DAO, LDAP, ini file) via `BackendPluginInterface`. Includes password reset flow.
 - **account** — Full account management: profile page, CLI commands, email notifications, event listener for workflow steps. Namespace: `Jelix\Authentication\Account`. It provides also an account management adapter for the workflow, `Jelix\Authentication\Account\AccountWorkflowAdapterForWorkflow`.
 - **accountadmin** — Admin UI for account management.
+- **authadmin**  — Admin UI for authentication core configuration.
 
 ### Core architecture
 

@@ -10,6 +10,7 @@ New features:
 - new account admin page to manage users' accounts.
 - new event `ProfileViewPageEvent` allowing adding more fields into the profile page.
 - New property "Display name" on the account.
+- New authentication admin page to manage the main configuration of authentication
 
 BEHAVIOR CHANGES:
 

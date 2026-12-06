@@ -73,3 +73,4 @@ User interface :
 
 - Provides a login page on which all identity provider can add content automatically (HTML content that can be a form, a button, a link...), so the user can choose which one to use.
 - an admin module to manage accounts
+- an admin module to manage the main configuration of the authentication
