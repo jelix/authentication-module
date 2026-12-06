@@ -171,6 +171,16 @@ function initData()
   php $APPDIR/console.php account:idp:set john loginpass john
   php $APPDIR/console.php account:create laurent laurent@jelix.org  Laurent
   php $APPDIR/console.php account:login:create laurent --backend=daotablesqlite --set-pass=jelix
+
+  php $APPDIR/console.php acl2user:register admin
+  php $APPDIR/console.php acl2user:addgroup admin admins
+  php $APPDIR/console.php acl2:add admins auth.idpadmin.view
+  php $APPDIR/console.php acl2:add admins auth.idpadmin.edit
+  php $APPDIR/console.php acl2:add admins accountadmin.list
+  php $APPDIR/console.php acl2:add admins accountadmin.account.view
+  php $APPDIR/console.php acl2:add admins accountadmin.account.edit
+  php $APPDIR/console.php acl2:add admins accountadmin.account.delete
+  php $APPDIR/console.php acl2:add admins accountadmin.account.create
 }
 
 case $COMMAND in
