@@ -57,6 +57,21 @@ class Manager
     }
 
     /**
+     * Retrieves the account having the username corresponding to the
+     * given authenticated user, according to the claim mapping.
+     *
+     * It uses the same username as createAccountFromAuthUser().
+     *
+     * @param AuthUser $user
+     * @return Account|null
+     */
+    public function getAccountFromAuthUser(AuthUser $user)
+    {
+        $mappedFields = $this->claimMapping->mapAuthUserToAccountFields($user);
+        return $this->getAccount($mappedFields['username']);
+    }
+
+    /**
      * Creates an account object
      *
      * @return \jDaoRecordBase The record containing the account
@@ -240,6 +255,10 @@ class Manager
     }
 
     /**
+     * Search the account linked to the given IDP user.
+     *
+     * Links that are disabled (account_idp.enabled) are ignored.
+     *
      * @param string $idpId
      * @param string $IdpUserId
      * @return null|Account
@@ -253,10 +272,15 @@ class Manager
             return null;
         }
 
+        if (!$accIdp->enabled) {
+            \jLog::log('search account: account-idp disabled for '.$idpId. ' - '. $IdpUserId, 'auth');
+            return null;
+        }
+
         $dao = \jDao::get(self::$daoName, $this->daoProfile);
         $record = $dao->get($accIdp->account_id);
         if (!$record) {
-            \jLog::log('search account: no account for account '.$accIdp->username, 'auth');
+            \jLog::log('search account: no account for account id '.$accIdp->account_id, 'auth');
             return null;
         }
         return new Account($record);

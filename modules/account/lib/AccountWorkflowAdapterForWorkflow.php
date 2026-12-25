@@ -28,83 +28,103 @@ class AccountWorkflowAdapterForWorkflow implements AccountWorkflowAdapterInterfa
         $idpId = $workflowState->getIdpId();
         $authUser = $workflowState->getTemporaryUser();
 
-        $isNewAccount = false;
-        $isAccountNewlyAttached = false;
         $account = $this->accountManager->searchAccountByIdp($idpId, $authUser->getIdpUserId());
         if ($account) {
+            $this->checkAccountStatus($account, $authUser);
+            // the account should be set before calling updateAccountFromAuthUser()
+            $authUser->setAccount($account);
 
-            $result = AccountWorkflowAdapterInterface::SEARCH_RESULT_ACCOUNT_FOUND;
+            if ($workflowState->getWorkflowFeature(AccountWorkflowAdapterInterface::WORKFLOW_FEATURE_UPDATE_ACCOUNT_AT_LOGIN)) {
+                $account = $this->accountManager->updateAccountFromAuthUser($authUser);
+            }
+            $this->accountManager->updateAccountIdpUsage(
+                $account->getAccountId(),
+                $idpId,
+                $authUser->getIdpUserId(),
+                $authUser->getAttribute('idpdata')
+            );
 
-        } else {
-            // no account found with the given idp, search an account without this idp
-            $isAccountAutoCreationAllowed = false;
-            if (isset(\jApp::config()->accounts['autoCreateAccountOnLogin']) &&
-                \jApp::config()->accounts['autoCreateAccountOnLogin']) {
-                $isAccountAutoCreationAllowed = true;
-            }
-
-            $account = $this->accountManager->getAccount($authUser->getLogin());
-            if (!$account) {
-                // account not found, create it if we can
-                if ($isAccountAutoCreationAllowed) {
-                    $account = $this->accountManager->createAccountFromAuthUser($authUser);
-                    $isNewAccount = true;
-                    // XXX when there will be an form to complete Account information
-                    // $result = AccountManagerInterface::SEARCH_RESULT_ACCOUNT_TO_CREATE;
-                    $result = AccountWorkflowAdapterInterface::SEARCH_RESULT_ACCOUNT_CREATED;
-                }
-                else {
-                    return AccountWorkflowAdapterInterface::SEARCH_RESULT_ACCOUNT_NOT_FOUND;
-                }
-            }
-            else {
-                $result = AccountWorkflowAdapterInterface::SEARCH_RESULT_ACCOUNT_FOUND;
-            }
-
-            // we have a new account or an account without idp attached, let's attach it
-            if ($isAccountAutoCreationAllowed) {
-                $isAccountNewlyAttached = true;
-                $this->accountManager->attachAccountToIdp(
-                    $account->getAccountId(),
-                    $idpId,
-                    $authUser->getIdpUserId(),
-                    $account->getEmail(),
-                    $authUser->getAttribute('idpdata') ?? array(),
-                    true);
-            }
-            else {
-                return AccountWorkflowAdapterInterface::SEARCH_RESULT_ACCOUNT_NOT_FOUND;
-            }
+            $this->notifySuccess($account);
+            return AccountWorkflowAdapterInterface::SEARCH_RESULT_ACCOUNT_FOUND;
         }
 
-        if ($account) {
+        // a link between the account and the idp may exist, but is disabled:
+        // we must not search or create another account
+        $idpLink = $this->accountManager->getIdpLink($idpId, $authUser->getIdpUserId());
+        if ($idpLink && !$idpLink->enabled) {
+            throw new StepException(
+                \jLocale::get('account~account.error.account.idp.disabled',
+                    $authUser->getLogin())
+            );
+        }
 
-            $status = $account->getData('status');
-            if ($status !== null && $status < Manager::STATUS_VALID) {
+        // no account found with the given idp, search an account without this idp
+        $isAccountAutoCreationAllowed = false;
+        if (isset(\jApp::config()->accounts['autoCreateAccountOnLogin']) &&
+            \jApp::config()->accounts['autoCreateAccountOnLogin']) {
+            $isAccountAutoCreationAllowed = true;
+        }
+
+        if (!$isAccountAutoCreationAllowed) {
+            return AccountWorkflowAdapterInterface::SEARCH_RESULT_ACCOUNT_NOT_FOUND;
+        }
+
+        // search an account by the username, using the same username
+        // as the one used to create an account (claim mapping)
+        // FIXME is it better to search by the email?
+        $account = $this->accountManager->getAccountFromAuthUser($authUser);
+        if ($account) {
+            // check the status BEFORE attaching the account to the idp
+            $this->checkAccountStatus($account, $authUser);
+            $result = AccountWorkflowAdapterInterface::SEARCH_RESULT_ACCOUNT_FOUND;
+        }
+        else {
+            // account not found, create it
+            $account = $this->accountManager->createAccountFromAuthUser($authUser);
+            if (!$account) {
+                // the account may have been created in the meantime by a concurrent request
                 throw new StepException(
-                    \jLocale::get('account~account.error.account.disabled',
+                    \jLocale::get('account~account.error.no.account',
                         $authUser->getLogin())
                 );
             }
-
-            if (!$isNewAccount && !$isAccountNewlyAttached) {
-                if ($workflowState->getWorkflowFeature(AccountWorkflowAdapterInterface::WORKFLOW_FEATURE_UPDATE_ACCOUNT_AT_LOGIN)) {
-                    $this->accountManager->updateAccountFromAuthUser($authUser);
-                }
-                $this->accountManager->updateAccountIdpUsage(
-                    $account->getAccountId(),
-                    $idpId,
-                    $authUser->getIdpUserId(),
-                    $authUser->getAttribute('idpdata')
-                );
-            }
-
-            $authUser->setAccount($account);
-            $notifier = new AuthenticationNotifier();
-            $notifier->successAuth($account);
+            // XXX when there will be a form to complete Account information
+            // $result = AccountManagerInterface::SEARCH_RESULT_ACCOUNT_TO_CREATE;
+            $result = AccountWorkflowAdapterInterface::SEARCH_RESULT_ACCOUNT_CREATED;
         }
 
+        // we have a new account or an account without idp attached, let's attach it
+        $this->accountManager->attachAccountToIdp(
+            $account->getAccountId(),
+            $idpId,
+            $authUser->getIdpUserId(),
+            $authUser->getEmail() ?? '',
+            $authUser->getAttribute('idpdata') ?? array(),
+            true);
+
+        $authUser->setAccount($account);
+        $this->notifySuccess($account);
         return $result;
+    }
+
+    /**
+     * @throws StepException if the account is not valid
+     */
+    protected function checkAccountStatus(Account $account, AuthUser $authUser)
+    {
+        $status = $account->getData('status');
+        if ($status !== null && $status < Manager::STATUS_VALID) {
+            throw new StepException(
+                \jLocale::get('account~account.error.account.disabled',
+                    $authUser->getLogin())
+            );
+        }
+    }
+
+    protected function notifySuccess(Account $account)
+    {
+        $notifier = new AuthenticationNotifier();
+        $notifier->successAuth($account);
     }
 
     public function getActionToCreateAccount(AuthUser $user) : ?WorkflowAction

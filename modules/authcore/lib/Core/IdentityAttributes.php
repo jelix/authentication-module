@@ -2,6 +2,12 @@
 
 namespace Jelix\Authentication\Core;
 
+/**
+ * Defines standardized URI-style keys for user identity
+ * attributes.
+ *
+ * They should be used by IDP to fill AuthUser objects
+ */
 class IdentityAttributes
 {
     const UserName = 'jelix/identity/username';

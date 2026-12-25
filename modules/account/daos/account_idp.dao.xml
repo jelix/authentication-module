@@ -4,10 +4,16 @@
       <primarytable name="account_idp" realname="account_idp" primarykey="idp_id,idp_user_id,account_id" />
    </datasources>
    <record>
+       <!-- IDP id -->
        <property name="idp_id" fieldname="idp_id" datatype="string"/>
+
+       <!-- technical id of the user at the IDP side -->
        <property name="idp_user_id" fieldname="idp_user_id" datatype="string"/>
+
+       <!-- account id from the account table -->
        <property name="account_id" fieldname="account_id" datatype="integer"/>
 
+       <!-- user email at the IDP side -->
        <property name="idp_user_email" fieldname="idp_user_email" datatype="string" required="yes" maxlength="255" />
 
        <property name="enabled" fieldname="enabled" datatype="integer" required="yes" default="0"/>

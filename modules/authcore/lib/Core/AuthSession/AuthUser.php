@@ -21,7 +21,7 @@ use Jelix\Authentication\Core\IdentityAttributes;
 class AuthUser
 {
     /**
-     * @var string the user id
+     * @var string id of the user from the authentication provider
      */
     protected $idpUserId;
 
@@ -47,10 +47,11 @@ class AuthUser
      * These information should be stored at the keys indicated into the
      * IdentityAttributes constants.
      *
-     * @param string $idpUserId Technical id of the user from the authentication provider
+     * @param string $idpUserId technical id of the user from the authentication provider
      * @param array $attributes list of attributes
      */
-    function __construct($idpUserId, array $attributes) {
+    function __construct($idpUserId, array $attributes)
+    {
         $this->attributes = $attributes;
         $this->idpUserId = $idpUserId;
     }
@@ -60,7 +61,8 @@ class AuthUser
      *
      * @return string
      */
-    function getIdpUserId() {
+    function getIdpUserId()
+    {
         return $this->idpUserId;
     }
 
@@ -96,7 +98,8 @@ class AuthUser
      * The email of the user
      * @return string
      */
-    function getEmail() {
+    function getEmail()
+    {
         if (isset($this->attributes[IdentityAttributes::Email]) && $this->attributes[IdentityAttributes::Email] !== '') {
             return $this->attributes[IdentityAttributes::Email];
         }
@@ -108,7 +111,8 @@ class AuthUser
      *
      * @return string
      */
-    function getLogin() {
+    function getLogin()
+    {
         if (isset($this->attributes[IdentityAttributes::UserName]) && $this->attributes[IdentityAttributes::UserName] !== '') {
             return $this->attributes[IdentityAttributes::UserName];
         }
@@ -119,7 +123,8 @@ class AuthUser
      * @param string $name the attribute name
      * @return mixed|null value of the attribute
      */
-    function getAttribute($name) {
+    function getAttribute($name)
+    {
         if (isset($this->attributes[$name])) {
             return $this->attributes[$name];
         }
@@ -129,7 +134,8 @@ class AuthUser
     /**
      * @return array all attributes
      */
-    function getAttributes() {
+    function getAttributes()
+    {
         return $this->attributes;
     }
 
@@ -142,7 +148,8 @@ class AuthUser
      * @param mixed $value
      * @return void
      */
-    function setAttribute($name, $value) {
+    function setAttribute($name, $value)
+    {
         if (!in_array($name, array(IdentityAttributes::UserName, IdentityAttributes::Email))) {
             $this->attributes[$name] = $value;
         }
