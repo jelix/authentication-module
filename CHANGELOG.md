@@ -11,9 +11,15 @@ New features:
 - new event `ProfileViewPageEvent` allowing adding more fields into the profile page.
 - New property "Display name" on the account.
 - New authentication admin page to manage the main configuration of authentication
+- new configuration parameter `autoAttachAccountOnLogin`, to allow or not to link automatically
+  an existing account to an identity provider, during the authentication.
 
 BEHAVIOR CHANGES:
 
+- An existing account is not linked anymore automatically to an identity provider during
+  the authentication, when `autoCreateAccountOnLogin` is on. You must set the new
+  configuration parameter `autoAttachAccountOnLogin` to `on` to keep this behavior, or link
+  accounts to identity providers with the command `account:idp:set`.
 - The event `AuthWorkflowStep` for the step `check_account` is now dispatched after an account has been created. 
   The event object `CheckAccountEvent` has a new method `isAccountNewlyCreated()` to know if the account has been created just before the dispatch.
 

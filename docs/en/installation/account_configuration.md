@@ -10,7 +10,22 @@ This section explains the configuration for the `account` module.
 ; "on" value: when a user sign in, if he has no account, it's created automatically.
 autoCreateAccountOnLogin=on
 
+; "on" value: when a user sign in with an identity provider that is not yet
+; linked to an account, and if an account with the same username exists,
+; this account is linked automatically to the identity provider.
+; "off" value (default): the authentication fails in this case. An administrator
+; should link the account to the identity provider, with the command
+; `account:idp:set`.
+autoAttachAccountOnLogin=off
+
 ```
+
+
+Be careful with `autoAttachAccountOnLogin`: the existing account is found
+only by its username. Enable it only if all identity providers you use are
+trusted and share the same usernames (for example, the same LDAP directory),
+else a user of an identity provider could get access to the account of another
+person having the same username.
 
 
 Claim mapping

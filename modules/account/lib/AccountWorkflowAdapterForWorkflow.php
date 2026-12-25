@@ -58,27 +58,28 @@ class AccountWorkflowAdapterForWorkflow implements AccountWorkflowAdapterInterfa
             );
         }
 
-        // no account found with the given idp, search an account without this idp
-        $isAccountAutoCreationAllowed = false;
-        if (isset(\jApp::config()->accounts['autoCreateAccountOnLogin']) &&
-            \jApp::config()->accounts['autoCreateAccountOnLogin']) {
-            $isAccountAutoCreationAllowed = true;
-        }
+        // no account linked to the given idp user
+        $isAccountAutoCreationAllowed = $this->isAccountAutoCreationAllowed();
+        $isAccountAutoAttachmentAllowed = $this->isAccountAutoAttachmentAllowed();
 
-        if (!$isAccountAutoCreationAllowed) {
-            return AccountWorkflowAdapterInterface::SEARCH_RESULT_ACCOUNT_NOT_FOUND;
-        }
-
-        // search an account by the username, using the same username
-        // as the one used to create an account (claim mapping)
+        // search an existing account having the same username, using the same
+        // username as the one used to create an account (claim mapping)
         // FIXME is it better to search by the email?
         $account = $this->accountManager->getAccountFromAuthUser($authUser);
         if ($account) {
+            if (!$isAccountAutoAttachmentAllowed) {
+                \jLog::log('search account: an account '.$account->getUserName().
+                    ' exists but cannot be attached automatically to the idp '.$idpId, 'auth');
+                throw new StepException(
+                    \jLocale::get('account~account.error.account.exists.not.attached',
+                        $authUser->getLogin())
+                );
+            }
             // check the status BEFORE attaching the account to the idp
             $this->checkAccountStatus($account, $authUser);
             $result = AccountWorkflowAdapterInterface::SEARCH_RESULT_ACCOUNT_FOUND;
         }
-        else {
+        else if ($isAccountAutoCreationAllowed) {
             // account not found, create it
             $account = $this->accountManager->createAccountFromAuthUser($authUser);
             if (!$account) {
@@ -91,6 +92,9 @@ class AccountWorkflowAdapterForWorkflow implements AccountWorkflowAdapterInterfa
             // XXX when there will be a form to complete Account information
             // $result = AccountManagerInterface::SEARCH_RESULT_ACCOUNT_TO_CREATE;
             $result = AccountWorkflowAdapterInterface::SEARCH_RESULT_ACCOUNT_CREATED;
+        }
+        else {
+            return AccountWorkflowAdapterInterface::SEARCH_RESULT_ACCOUNT_NOT_FOUND;
         }
 
         // we have a new account or an account without idp attached, let's attach it
@@ -105,6 +109,32 @@ class AccountWorkflowAdapterForWorkflow implements AccountWorkflowAdapterInterfa
         $authUser->setAccount($account);
         $this->notifySuccess($account);
         return $result;
+    }
+
+    /**
+     * Indicates if an account can be created automatically when the
+     * authenticated user has no account.
+     *
+     * Configuration parameter: `accounts[autoCreateAccountOnLogin]`.
+     */
+    protected function isAccountAutoCreationAllowed() : bool
+    {
+        $config = \jApp::config()->accounts ?? [];
+        return !empty($config['autoCreateAccountOnLogin']);
+    }
+
+    /**
+     * Indicates if an existing account having the same username as the
+     * authenticated user, but not linked to the identity provider, can be
+     * linked automatically to it.
+     *
+     * Configuration parameter: `accounts[autoAttachAccountOnLogin]`.
+     * Disabled by default.
+     */
+    protected function isAccountAutoAttachmentAllowed() : bool
+    {
+        $config = \jApp::config()->accounts ?? [];
+        return !empty($config['autoAttachAccountOnLogin']);
     }
 
     /**
