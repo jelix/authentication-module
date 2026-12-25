@@ -57,6 +57,22 @@ class Manager
     }
 
     /**
+     * Retrieves a registered account from its id.
+     *
+     * @param int $accountId
+     * @return Account|null
+     */
+    public function getAccountById($accountId)
+    {
+        $dao = \jDao::get(self::$daoName, $this->daoProfile);
+        $record = $dao->get($accountId);
+        if (!$record) {
+            return null;
+        }
+        return new Account($record);
+    }
+
+    /**
      * Retrieves the account having the username corresponding to the
      * given authenticated user, according to the claim mapping.
      *

@@ -48,6 +48,7 @@ class StandardWorkflow
         $steps = array (
             new Step\GetAccountStep($evDispatcher, $workflowState, $this->accountManager),
             new Step\CreateAccountStep($evDispatcher, $workflowState, $this->accountManager),
+            new Step\LinkAccountStep($evDispatcher, $workflowState, $this->accountManager),
             new Step\CheckAccountStep($evDispatcher, $workflowState),
             new Step\SecondFactorAuthStep($evDispatcher, $workflowState),
             new Step\AccessValidationStep($evDispatcher, $workflowState),
@@ -64,12 +65,20 @@ class StandardWorkflow
                 'from' => 'get_account',
                 'to' => 'create_account'
             ),
+            'account_to_link' => array(
+                'from' => 'get_account',
+                'to' => 'link_account'
+            ),
             'account_not_supported' => array(
                 'from' => 'get_account',
                 'to' => 'access_validation'
             ),
             'account_created' => array(
                 'from' => 'create_account',
+                'to' => 'check_account'
+            ),
+            'account_linked' => array(
+                'from' => 'link_account',
                 'to' => 'check_account'
             ),
             'account_checked' => array(
@@ -89,7 +98,7 @@ class StandardWorkflow
                 'to' => 'auth_done'
             ),
             'fail' => array(
-                'from' => ['get_account', 'create_account', 'check_account', 'second_factor', 'access_validation', ],
+                'from' => ['get_account', 'create_account', 'link_account', 'check_account', 'second_factor', 'access_validation', ],
                 'to' => 'auth_fail'
             )
         );

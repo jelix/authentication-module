@@ -14,6 +14,7 @@ class UserRequest
 
     const TYPE_RECOVERY_ACCOUNT = 'RECOVERY_ACCOUNT';
     const TYPE_EMAIL_CHANGE = 'EMAIL_CHANGE';
+    const TYPE_ACCOUNT_LINK = 'ACCOUNT_LINK';
 
     const STATUS_PENDING = 'PENDING';
     const STATUS_CHECKED = 'CHECKED';
@@ -58,6 +59,14 @@ class UserRequest
         return $this->daoRecord->req_email;
     }
 
+    /**
+     * @return string|null the content given at the creation of the request
+     */
+    public function getContent()
+    {
+        return $this->daoRecord->req_content;
+    }
+
     public function getRequestId()
     {
         return $this->daoRecord->req_id;
@@ -72,6 +81,20 @@ class UserRequest
     {
         if ($this->daoRecord->req_status == self::STATUS_PENDING) {
             $this->daoRecord->req_status = self::STATUS_CHECKED;
+            $this->daoRecord->save();
+        }
+    }
+
+    /**
+     * Mark the request as cancelled: it cannot be checked or confirmed anymore.
+     */
+    public function saveAsCancelled()
+    {
+        if ($this->daoRecord->req_status == self::STATUS_PENDING
+            || $this->daoRecord->req_status == self::STATUS_CHECKED
+        ) {
+            $this->daoRecord->req_status = self::STATUS_CANCELLED;
+            $this->daoRecord->req_code = '';
             $this->daoRecord->save();
         }
     }

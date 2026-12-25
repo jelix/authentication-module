@@ -14,6 +14,10 @@ The steps are:
 2. the create account step (named `create_account`): it is called when there is no account,
    and if the account creation is permitted. The account adapter can give the page where to redirect 
    the user, and which shows a form to create the account, for example.
+   Or the link account step (named `link_account`): it is called when an existing account
+   corresponds to the user, but it is not linked yet to the identity provider used for the
+   authentication. The account adapter gives the page where the user confirms that the account
+   is its own, for example by typing a code sent to the email of the account.
 3. check account step (named `check_account`): An event is emitted to allow some modules
    to check the account, for example, if the account is allowed to access to the application etc.
    Modules can also load, for instance, some additional information in the session.

@@ -11,17 +11,27 @@ New features:
 - new event `ProfileViewPageEvent` allowing adding more fields into the profile page.
 - New property "Display name" on the account.
 - New authentication admin page to manage the main configuration of authentication
-- new configuration parameter `autoAttachAccountOnLogin`, to allow or not to link automatically
-  an existing account to an identity provider, during the authentication.
+- When a user signs in with an identity provider not yet linked to an account, and when
+  an account with the same username exists, the user can confirm that the account is its own
+  with a code sent to the email of the account (new workflow step `link_account`).
+  New configuration parameters `accountLinkingOnLogin` (`email`, `auto` or `off`) and
+  `accountLinkingCodeTTL` in the `accounts` section, and new section `accounts:linking`
+  to set `accountLinkingOnLogin` for each identity provider.
 
 BEHAVIOR CHANGES:
 
 - An existing account is not linked anymore automatically to an identity provider during
-  the authentication, when `autoCreateAccountOnLogin` is on. You must set the new
-  configuration parameter `autoAttachAccountOnLogin` to `on` to keep this behavior, or link
-  accounts to identity providers with the command `account:idp:set`.
+  the authentication, when `autoCreateAccountOnLogin` is on. By default, the user should
+  confirm the link with a code sent by email. Set `accountLinkingOnLogin` to `auto` to keep
+  the previous behavior.
 - The event `AuthWorkflowStep` for the step `check_account` is now dispatched after an account has been created. 
   The event object `CheckAccountEvent` has a new method `isAccountNewlyCreated()` to know if the account has been created just before the dispatch.
+
+Fixes:
+
+- Security: the id of a confirmation request (password reset...) was computed from the
+  confirmation code, so the code could be found from the id given in URLs. The id is now random.
+- `Workflow::cancel()`: the reason was lost when the `fail` transition was applied.
 
 New API:
 
@@ -30,6 +40,10 @@ New API:
 - New class `Jelix\Authentication\Core\IdentityAttributes` defining standardized URI-style keys for user identity
   attributes (username, email, firstname, lastname, displayname, address, phone, etc.).
 - New class `Jelix\Authentication\Account\ClaimMapping` to map identity attributes to account storage fields.
+- New constant `AccountWorkflowAdapterInterface::SEARCH_RESULT_ACCOUNT_TO_LINK` and new method
+  `AccountWorkflowAdapterInterface::getActionToLinkAccount()`, for the new workflow step `link_account`.
+- New class `Jelix\Authentication\Account\AccountLinking` and new method `Manager::getAccountById()`.
+- New methods `UserRequest::getContent()` and `UserRequest::saveAsCancelled()`.
 
 BREAKING CHANGES:
 

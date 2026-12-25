@@ -32,7 +32,9 @@ class Requests
         $reqDao = \jDao::get('authcore~auth_user_requests');
         
         $reqRecord = $reqDao->createRecord();
-        $reqRecord->req_id = sha1($type.$reqCode.date('Y-m-d H:i'));
+        // the request id must not be computed from the code: it is given to the user
+        // (in URLs), so the code could be found from it.
+        $reqRecord->req_id = bin2hex(random_bytes(20));
         $reqRecord->req_type = $type;
         $reqRecord->req_code = password_hash($reqCode, PASSWORD_DEFAULT);
         $reqRecord->req_status = UserRequest::STATUS_PENDING;
@@ -77,7 +79,9 @@ class Requests
         $reqDao = \jDao::get('authcore~auth_user_requests');
 
         $reqRecord = $reqDao->createRecord();
-        $reqRecord->req_id = sha1($type.$reqCode.date('Y-m-d H:i'));
+        // the request id must not be computed from the code: it is given to the user
+        // (in URLs), so the code could be found from it.
+        $reqRecord->req_id = bin2hex(random_bytes(20));
         $reqRecord->req_type = $type;
         $reqRecord->req_code = password_hash($reqCode, PASSWORD_DEFAULT);
         $reqRecord->req_status = UserRequest::STATUS_CANCELLED;

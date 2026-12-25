@@ -138,6 +138,19 @@ If there is no account, you have three choices, depending on the behavior you wa
   - you must implement the `getActionToCreateAccount()` method on your `myGetAccountObject()`.
     See below.
 
+If an account is found, but it is not yet linked to the identity provider used for
+the authentication, and if you want the user to confirm that this account is its own
+(by typing a code sent by email, for example):
+
+- you return `AccountWorkflowAdapterInterface::SEARCH_RESULT_ACCOUNT_TO_LINK`, without
+  setting the account on the `AuthUser` object.
+- you must implement the `getActionToLinkAccount()` method, which is called at the start of the
+  `link_account` step. It should prepare the confirmation (send the code...) and return the
+  `WorkflowAction` object of the page where the user confirms the link.
+- you must implement the controller of this page. It works like the controller to create
+  an account (see below), except that the step is `link_account`, and that you should
+  call `$workflow->getTemporaryUser()->setAccount($account)` when the link is confirmed.
+
 After the account is found or created, the user will be redirected to the next authentication step like 2FA or access validation.
 
 Setup the workflow to create an account automatically

@@ -54,6 +54,9 @@ class GetAccountStep extends AbstractStep
             case AccountWorkflowAdapterInterface::SEARCH_RESULT_ACCOUNT_TO_CREATE:
                 $this->transition = 'account_to_create';
                 break;
+            case AccountWorkflowAdapterInterface::SEARCH_RESULT_ACCOUNT_TO_LINK:
+                $this->transition = 'account_to_link';
+                break;
             case AccountWorkflowAdapterInterface::SEARCH_RESULT_ACCOUNT_NOT_SUPPORTED:
                 $this->transition = 'account_not_supported';
                 break;

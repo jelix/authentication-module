@@ -18,9 +18,12 @@ class AccountWorkflowAdapterForWorkflow implements AccountWorkflowAdapterInterfa
 
     protected Manager $accountManager;
 
+    protected AccountLinking $accountLinking;
+
     public function __construct()
     {
         $this->accountManager = new Manager();
+        $this->accountLinking = new AccountLinking($this->accountManager);
     }
 
     public function searchAccount(WorkflowState $workflowState) : int
@@ -60,16 +63,15 @@ class AccountWorkflowAdapterForWorkflow implements AccountWorkflowAdapterInterfa
 
         // no account linked to the given idp user
         $isAccountAutoCreationAllowed = $this->isAccountAutoCreationAllowed();
-        $isAccountAutoAttachmentAllowed = $this->isAccountAutoAttachmentAllowed();
 
         // search an existing account having the same username, using the same
         // username as the one used to create an account (claim mapping)
-        // FIXME is it better to search by the email?
         $account = $this->accountManager->getAccountFromAuthUser($authUser);
         if ($account) {
-            if (!$isAccountAutoAttachmentAllowed) {
+            $linkingMode = $this->accountLinking->getLinkingMode($idpId);
+            if ($linkingMode == AccountLinking::MODE_OFF) {
                 \jLog::log('search account: an account '.$account->getUserName().
-                    ' exists but cannot be attached automatically to the idp '.$idpId, 'auth');
+                    ' exists but cannot be attached to the idp '.$idpId, 'auth');
                 throw new StepException(
                     \jLocale::get('account~account.error.account.exists.not.attached',
                         $authUser->getLogin())
@@ -77,6 +79,17 @@ class AccountWorkflowAdapterForWorkflow implements AccountWorkflowAdapterInterfa
             }
             // check the status BEFORE attaching the account to the idp
             $this->checkAccountStatus($account, $authUser);
+
+            if ($linkingMode == AccountLinking::MODE_EMAIL) {
+                if ($account->getEmail() == '') {
+                    throw new StepException(
+                        \jLocale::get('account~account.error.account.link.no.email',
+                            $authUser->getLogin())
+                    );
+                }
+                // the user should confirm that the account is its own, see getActionToLinkAccount()
+                return AccountWorkflowAdapterInterface::SEARCH_RESULT_ACCOUNT_TO_LINK;
+            }
             $result = AccountWorkflowAdapterInterface::SEARCH_RESULT_ACCOUNT_FOUND;
         }
         else if ($isAccountAutoCreationAllowed) {
@@ -124,20 +137,6 @@ class AccountWorkflowAdapterForWorkflow implements AccountWorkflowAdapterInterfa
     }
 
     /**
-     * Indicates if an existing account having the same username as the
-     * authenticated user, but not linked to the identity provider, can be
-     * linked automatically to it.
-     *
-     * Configuration parameter: `accounts[autoAttachAccountOnLogin]`.
-     * Disabled by default.
-     */
-    protected function isAccountAutoAttachmentAllowed() : bool
-    {
-        $config = \jApp::config()->accounts ?? [];
-        return !empty($config['autoAttachAccountOnLogin']);
-    }
-
-    /**
      * @throws StepException if the account is not valid
      */
     protected function checkAccountStatus(Account $account, AuthUser $authUser)
@@ -151,7 +150,38 @@ class AccountWorkflowAdapterForWorkflow implements AccountWorkflowAdapterInterfa
         }
     }
 
-    protected function notifySuccess(Account $account)
+    /**
+     * Sends a code to the email of the account, and gives the action where
+     * the user should type this code.
+     *
+     * @see \linkaccountCtrl
+     */
+    public function getActionToLinkAccount(WorkflowState $workflowState) : ?WorkflowAction
+    {
+        $authUser = $workflowState->getTemporaryUser();
+        $account = $this->accountManager->getAccountFromAuthUser($authUser);
+        if (!$account) {
+            throw new StepException(
+                \jLocale::get('account~account.error.no.account', $authUser->getLogin())
+            );
+        }
+
+        $request = $this->accountLinking->startLinking($account, $workflowState->getIdpId(), $authUser);
+
+        return new WorkflowAction(
+            \jUrl::get('account~linkaccount:code', array('request_id' => $request->getRequestId())),
+            [
+                new \jSelectorActFast('classic', 'account', 'linkaccount:code'),
+                new \jSelectorActFast('classic', 'account', 'linkaccount:check'),
+                new \jSelectorActFast('classic', 'account', 'linkaccount:cancel'),
+            ]
+        );
+    }
+
+    /**
+     * Notify the user of a successful authentication, if he wants
+     */
+    public function notifySuccess(Account $account)
     {
         $notifier = new AuthenticationNotifier();
         $notifier->successAuth($account);

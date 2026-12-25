@@ -166,6 +166,8 @@ class Workflow
      */
     public function cancel($reason)
     {
+        // set the reason, so the fail step can display it
+        $this->state->setEndStatus($this->state::END_STATUS_FAIL, $reason);
         if (!$this->apply('fail')) {
             // no fail transition, or current step do not apply fail, we
             // force to terminate.

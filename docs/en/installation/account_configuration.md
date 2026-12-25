@@ -10,22 +10,36 @@ This section explains the configuration for the `account` module.
 ; "on" value: when a user sign in, if he has no account, it's created automatically.
 autoCreateAccountOnLogin=on
 
-; "on" value: when a user sign in with an identity provider that is not yet
-; linked to an account, and if an account with the same username exists,
-; this account is linked automatically to the identity provider.
-; "off" value (default): the authentication fails in this case. An administrator
-; should link the account to the identity provider, with the command
-; `account:idp:set`.
-autoAttachAccountOnLogin=off
+; What to do when a user signs in with an identity provider that is not yet
+; linked to an account, and when an account with the same username exists:
+; - "email" (default): a code is sent to the email of the account. The user
+;   should type this code to link the account to the identity provider. If the
+;   account has no email, the authentication fails.
+; - "auto": the account is linked automatically to the identity provider.
+; - "off": the authentication fails. An administrator should link the account
+;   to the identity provider, with the command `account:idp:set`.
+accountLinkingOnLogin=email
 
+; validity duration of the code sent by email, in minutes. Default: 20.
+accountLinkingCodeTTL=20
+
+; the accountLinkingOnLogin value can be set for each identity provider.
+; The key is the identity provider id.
+[accounts:linking]
+;loginpass=auto
 ```
 
-
-Be careful with `autoAttachAccountOnLogin`: the existing account is found
-only by its username. Enable it only if all identity providers you use are
-trusted and share the same usernames (for example, the same LDAP directory),
+Be careful with the `auto` value: the existing account is found only by its
+username. Use it only for identity providers that are trusted and that share
+the same usernames as your accounts (for example, your LDAP directory),
 else a user of an identity provider could get access to the account of another
 person having the same username.
+
+With the `email` value, only a person having access to the mailbox of the
+account can link it to a new identity provider. The user has 5 attempts to type
+the right code. The pages to type the code are provided by the `account` module
+(controller `account~linkaccount`), during the `link_account` step of the
+authentication workflow.
 
 
 Claim mapping

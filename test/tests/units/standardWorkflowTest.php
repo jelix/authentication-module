@@ -454,4 +454,112 @@ class standardWorkflowTest extends TestCase
         $this->assertEquals('bob.new@example.com', $account->getEmail());
     }
 
+
+    public function testStepsWithAccountToLink()
+    {
+        $manager = new AuthenticatorManager([ new AuthManagerForTest([]) ]);
+
+        // --- setup step actions
+        $homeAction  = new \jSelectorDebugAction('classic', 'testapp', 'default:home');
+        $linkAction = new \jSelectorDebugAction('classic', 'testapp', 'linkaccount:code');
+        $sfAction = new \jSelectorDebugAction('classic', 'testapp', 'secondfactor:index');
+
+        $this->accountManager->testSetActionToLinkAccount(
+            new Workflow\WorkflowAction('/url-link-account', [
+                $linkAction
+            ]));
+
+        $this->evDispatcher->addWorkflowActionForStep(
+            'second_factor',
+            new Workflow\WorkflowAction('/url-2fa', [
+                $sfAction
+            ])
+        );
+
+        $this->evDispatcher->setListenerForStep(
+            'check_account',
+            function(Workflow\Event\CheckAccountEvent $event){
+                $event->getAccount()->data = 'check_account called';
+            });
+
+        // --- start action
+        $workflow = $this->standardWorkflow->start($this->workflowState);
+        $workflow->setFinalUrl('http://localhost/home');
+        $this->assertNull($this->workflowState->getTemporaryUser()->getAccount());
+
+        // --- redirect to the page to confirm the link
+        $redirectUrl = $workflow->getNextAuthenticationUrl();
+        $this->assertEquals('/url-link-account', $redirectUrl);
+        $this->assertFalse($workflow->isFinished());
+
+        // --- mimic what the coord plugin does at /url-link-account
+        $isAuthenticated = false;
+        $checkResult = $this->standardWorkflow->checkWorkflowAndAction(
+            $isAuthenticated, $linkAction, $manager);
+        $this->assertEquals($checkResult, $linkAction);
+
+        // --- in the controller: the link is confirmed, the account is given to the user
+        $workflow = $this->standardWorkflow->getWorkflow();
+        $this->assertTrue($workflow->isCurrentStep('link_account'));
+        $account = new AccountForTest('123', 'bob', 'Bob Morane', 'bob@example.com');
+        $workflow->getTemporaryUser()->setAccount($account);
+
+        // --- check_account is called, and the second factor step is not ignored,
+        // as the account is not a new account
+        $redirectUrl = $workflow->getNextAuthenticationUrl();
+        $this->assertEquals('check_account called', $account->data);
+        $this->assertEquals('/url-2fa', $redirectUrl);
+        $this->assertTrue($workflow->isCurrentStep('second_factor'));
+
+        // --- second factor done
+        $isAuthenticated = false;
+        $this->standardWorkflow->checkWorkflowAndAction($isAuthenticated, $sfAction, $manager);
+        $workflow = $this->standardWorkflow->getWorkflow();
+        $redirectUrl = $workflow->getNextAuthenticationUrl();
+        $this->assertEquals('http://localhost/home', $redirectUrl);
+        $this->assertTrue($workflow->isFinished());
+        $this->assertTrue($workflow->isSuccess());
+
+        $isAuthenticated = false;
+        $checkResult = $this->standardWorkflow->checkWorkflowAndAction($isAuthenticated, $homeAction, $manager);
+        $this->assertNull($checkResult);
+        $this->assertTrue($isAuthenticated);
+    }
+
+    public function testAccountToLinkCancelled()
+    {
+        $manager = new AuthenticatorManager([ new AuthManagerForTest([]) ]);
+        $homeAction  = new \jSelectorDebugAction('classic', 'testapp', 'default:home');
+        $linkAction = new \jSelectorDebugAction('classic', 'testapp', 'linkaccount:code');
+
+        $this->accountManager->testSetActionToLinkAccount(
+            new Workflow\WorkflowAction('/url-link-account', [
+                $linkAction
+            ]));
+
+        $workflow = $this->standardWorkflow->start($this->workflowState);
+        $workflow->setFinalUrl('http://localhost/home');
+        $workflow->setFailUrl('http://localhost/login');
+
+        $redirectUrl = $workflow->getNextAuthenticationUrl();
+        $this->assertEquals('/url-link-account', $redirectUrl);
+
+        $isAuthenticated = false;
+        $this->standardWorkflow->checkWorkflowAndAction($isAuthenticated, $linkAction, $manager);
+        $workflow = $this->standardWorkflow->getWorkflow();
+        $this->assertTrue($workflow->isCurrentStep('link_account'));
+
+        // the user cancels the link
+        $workflow->cancel('Link cancelled');
+        $redirectUrl = $workflow->getNextAuthenticationUrl();
+        $this->assertEquals('http://localhost/login', $redirectUrl);
+        $this->assertTrue($workflow->isFinished());
+        $this->assertFalse($workflow->isSuccess());
+        $this->assertEquals('Link cancelled', $workflow->getErrorMessage());
+
+        $isAuthenticated = false;
+        $this->standardWorkflow->checkWorkflowAndAction($isAuthenticated, $homeAction, $manager);
+        $this->assertFalse($isAuthenticated);
+        $this->assertNull($this->standardWorkflow->getWorkflow());
+    }
 }

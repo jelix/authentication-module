@@ -68,4 +68,20 @@ class AccountWorkflowAdapterForTest implements AccountWorkflowAdapterInterface
     {
         return $this->createAccountAction;
     }
+
+    protected $linkAccountAction = null;
+
+    /**
+     * Simulate an existing account that should be linked to the identity provider
+     */
+    public function testSetActionToLinkAccount(?WorkflowAction $linkAccountAction = null)
+    {
+        $this->linkAccountAction = $linkAccountAction;
+        $this->searchResult = self::SEARCH_RESULT_ACCOUNT_TO_LINK;
+    }
+
+    public function getActionToLinkAccount(WorkflowState $workflowState) : ?WorkflowAction
+    {
+        return $this->linkAccountAction;
+    }
 }
