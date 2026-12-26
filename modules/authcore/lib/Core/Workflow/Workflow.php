@@ -123,9 +123,14 @@ class Workflow
                     $step->startStep($transitionName, $this->state);
                 }
                 catch(StepException $e) {
-                    // we force to terminate.
-                    $this->state->setCurrentStepName('');
+                    // set the reason, so the fail step can display it
                     $this->state->setEndStatus($this->state::END_STATUS_FAIL, $e->getMessage());
+                    // go to the fail step if possible, so the error is
+                    // displayed and the user redirected to the fail url
+                    if ($transitionName == 'fail' || !$this->apply('fail')) {
+                        // we force to terminate.
+                        $this->state->setCurrentStepName('');
+                    }
                     return false;
                 }
             }
@@ -172,7 +177,6 @@ class Workflow
             // no fail transition, or current step do not apply fail, we
             // force to terminate.
             $this->state->setCurrentStepName('');
-            $this->state->setEndStatus($this->state::END_STATUS_FAIL, $reason);
         }
     }
 

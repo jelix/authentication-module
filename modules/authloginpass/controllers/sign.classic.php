@@ -56,15 +56,11 @@ class signCtrl extends jController
 
             $workflow = jAuthentication::startAuthenticationWorkflow($user, $idp);
             $workflow->setFinalUrl($urlBack);
-            $workflow->setFailUrl($failUrl);
-            $nextUrl = $workflow->getNextAuthenticationUrl();
-            if (!$workflow->isSuccess()) {
-                $_SESSION['LOGINPASS_ERROR'] = $workflow->getErrorMessage();
-            }
-            else {
-                unset($_SESSION['LOGINPASS_ERROR']);
-            }
-            return $this->redirectToUrl($nextUrl);
+            // the error message of a failing workflow is displayed by the login
+            // page, so the login form should not display its own error message
+            unset($params['failed']);
+            $workflow->setFailUrl(jUrl::get('authcore~sign:in', $params));
+            return $this->redirectToUrl($workflow->getNextAuthenticationUrl());
         }
 
         jAuthentication::authenticationFail($this->param('login'));

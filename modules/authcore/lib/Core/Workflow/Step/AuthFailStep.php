@@ -15,8 +15,6 @@ class AuthFailStep extends AbstractStep
 {
     protected $name = 'auth_fail';
 
-    protected $nextUrl = '';
-
     /**
      * @return void
      */
@@ -24,13 +22,15 @@ class AuthFailStep extends AbstractStep
     {
         $message = $workflowState->getErrorMessage();
         $workflowState->setEndStatus($workflowState::END_STATUS_FAIL, $message);
-        $this->nextUrl = $workflowState->getFailUrl();
 
         \jMessage::add($message, 'error');
     }
 
     public function getNextActionUrl()
     {
-        return $this->nextUrl;
+        // read the fail url at this moment, as the step may have been
+        // started before the fail url has been set (a step failing
+        // at the start of the workflow)
+        return $this->workflowState->getFailUrl();
     }
 }

@@ -17,13 +17,7 @@ class LoginFormZone extends jZone
 
         if ($this->param('failed')) {
             $this->_tpl->assign('failed', true);
-            if (isset($_SESSION['LOGINPASS_ERROR']) && $_SESSION['LOGINPASS_ERROR'] != '') {
-                $this->_tpl->assign('errorMessage', $_SESSION['LOGINPASS_ERROR']);
-                unset($_SESSION['LOGINPASS_ERROR']);
-            }
-            else {
-                $this->_tpl->assign('errorMessage', jLocale::get('authloginpass~auth.message.failedToLogin'));
-            }
+            $this->_tpl->assign('errorMessage', jLocale::get('authloginpass~auth.message.failedToLogin'));
         }
         else {
             $this->_tpl->assign('failed', false);

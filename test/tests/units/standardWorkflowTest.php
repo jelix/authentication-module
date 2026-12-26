@@ -562,4 +562,23 @@ class standardWorkflowTest extends TestCase
         $this->assertFalse($isAuthenticated);
         $this->assertNull($this->standardWorkflow->getWorkflow());
     }
+
+    public function testStepExceptionGoesToFailStep()
+    {
+        $this->accountManager->setSearchResult(AccountWorkflowAdapterForTest::SEARCH_RESULT_ACCOUNT_NOT_FOUND);
+        \jMessage::clearAll();
+
+        $workflow = $this->standardWorkflow->start($this->workflowState);
+        $workflow->setFinalUrl('http://localhost/home');
+        $workflow->setFailUrl('http://localhost/login');
+
+        $redirectUrl = $workflow->getNextAuthenticationUrl();
+        $this->assertEquals('http://localhost/login', $redirectUrl);
+        $this->assertTrue($workflow->isCurrentStep('auth_fail'));
+        $this->assertTrue($workflow->isFinished());
+        $this->assertFalse($workflow->isSuccess());
+        $this->assertEquals('Account not found', $workflow->getErrorMessage());
+        $this->assertEquals(['error' => ['Account not found']], \jMessage::getAll());
+        \jMessage::clearAll();
+    }
 }

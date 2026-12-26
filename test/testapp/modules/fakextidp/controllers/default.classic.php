@@ -104,9 +104,7 @@ class defaultCtrl extends jController
 
         $nextUrl = $workflow->getNextAuthenticationUrl();
         if ($workflow->isFinished() && !$workflow->isSuccess()) {
-            // a step has failed (no account...): display the reason on the login page
             jAuthentication::authenticationFail($login);
-            jMessage::add($workflow->getErrorMessage(), 'error');
         }
         return $this->redirectToUrl($nextUrl);
     }

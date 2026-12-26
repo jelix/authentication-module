@@ -32,6 +32,10 @@ Fixes:
 - Security: the id of a confirmation request (password reset...) was computed from the
   confirmation code, so the code could be found from the id given in URLs. The id is now random.
 - `Workflow::cancel()`: the reason was lost when the `fail` transition was applied.
+- When a step of the workflow fails with a `StepException`, the workflow goes now to the
+  `auth_fail` step, so the error message is stored with `jMessage`, and the login page
+  of authcore displays error messages of `jMessage`. The authloginpass module does not
+  store anymore the error message into the `LOGINPASS_ERROR` session variable.
 
 New API:
 

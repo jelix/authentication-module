@@ -129,8 +129,8 @@ If there is an account, call the method `setAccount($account)` on the `AuthUser`
 If there is no account, you have three choices, depending on the behavior you want to have:
 
 - The authentication must fail, so you have to return `AccountWorkflowAdapterInterface::SEARCH_RESULT_ACCOUNT_NOT_FOUND` or throw a `StepException` exception. The user will return to the authentication form.
-  The error message indicated to `StepException` may be displayed (this is the case
-  with the authentication form of the authloginpass module).
+  The error message indicated to `StepException` is stored with `jMessage` (type `error`)
+  and is displayed on the login page of authcore.
 - Or you create the account with minimal information, and the user can continue the authentication. See below.
 - Or you want the user to fill a form to create the account, so
   - you return `AccountWorkflowAdapterInterface::SEARCH_RESULT_ACCOUNT_TO_CREATE`

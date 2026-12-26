@@ -1,4 +1,5 @@
 <div id="auth-login-zone">
+{jmessage 'error'}
 {ifuserauthenticated}
     <p>{@authcore~auth.error.already.authenticated@}</p>
 {else}
