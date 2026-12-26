@@ -68,6 +68,7 @@ services:
         aliases:
           - jelixauth.local
           - tests.jelix
+          - fakextidp.local
 volumes:
   jelix_auth_pg_data:
     name: "jelix_auth_pg_data"

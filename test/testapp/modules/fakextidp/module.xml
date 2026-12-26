@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<module xmlns="http://jelix.org/ns/module/1.0">
+    <info id="test-fakextidp@jelix.org" name="fakextidp">
+        <version>0.1</version>
+        <label lang="en_US">FakExtIDP</label>
+        <description lang="en_US">Integration of the fake external identity provider FakExtIDP. For tests only.</description>
+    </info>
+    <dependencies>
+        <jelix minversion="1.8.0" maxversion="1.8.*"/>
+        <module name="authcore" />
+    </dependencies>
+    <autoload>
+        <namespacePathMap name="TestFakExtIdp\" dir="lib/" />
+    </autoload>
+</module>

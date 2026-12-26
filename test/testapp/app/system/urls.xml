@@ -9,5 +9,8 @@
         <url pathinfo="/accounts/" module="accountadmin" include="urls.xml"/>
         <url pathinfo="/authadmin" module="authadmin" include="urls.xml"/>
 
+        <url pathinfo="/fakextidp/" module="fakextidp" include="urls.xml"/>
+
+
     </classicentrypoint>
 </urls>

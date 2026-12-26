@@ -15,9 +15,14 @@ You can execute other subcommands with `./appctl <command>`.
 
 Launch `./appctl` without parameters to have the list of possible subcommands.
 
+You can view the application at `http://jelixauth.local:8028`.
+You should set 
 
-You can view the application at `http://localhost:8028` or at `http://jelixauth.local:8028`
-if you set `127.0.0.1 jelixauth.local` into your `/etc/hosts`.
+```
+127.0.0.1 jelixauth.local fakextidp.local
+```
+
+into your `/etc/hosts`.
 
 Some login/password you can use:
 
@@ -25,6 +30,23 @@ Some login/password you can use:
 * `john` / `passjohn` : ldap user, defined in the ldap groups `group1` and `group2`
 * `jane` / `passjane` : ldap user, defined in the ldap group `group1`
 
+FakExtIDP
+---------
+
+FakExtIDP is a fake external identity provider, to test the authentication with an
+external service. It is VERY UNSECURE: it authenticates anybody without password.
+It is a single page, `fakextidp/login.php`, available at `http://fakextidp.local:8028/login.php`,
+and integrated into the application by the `fakextidp` module (the `fakextidp_idp`
+section of the configuration indicates its url).
+
+On the login page of the application, click on "Sign in with FakExtIDP", then choose a user:
+`john`, `clint`, `admin` or `grace`.
+
+* `admin` and `john` correspond to existing accounts (if `./appctl init-data` was launched):
+  the first time, you have to confirm the link between the account and FakExtIDP with the code
+  sent by email (see emails in `testapp/var/mails/`).
+* `clint` and `grace` have no account: the authentication fails, as the automatic creation
+  of accounts is not enabled.
 
 Working with Xdebug
 ===================

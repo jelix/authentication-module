@@ -33,6 +33,8 @@ account.enabled=on
 
 accountadmin.enabled=on
 authadmin.enabled=on
+fakextidp.enabled=on
+
 [coordplugins]
 sessionauth=on
 jacl2=1
@@ -195,6 +197,7 @@ body.smalltext = off
 [authentication]
 idp[]=loginpass
 idp[]=alwaysyes
+idp[]=fakextidp
 sessionHandler=php
 
 signInAlreadyAuthAction="adminui~default:index"
@@ -214,6 +217,11 @@ backends[]=daotablesqlite
 backends[]=inifile
 after_login="adminui~default:index"
 loginResponse=htmllogin
+
+[fakextidp_idp]
+; url of the login page of FakExtIDP
+url="http://fakextidp.local:8028/login.php"
+after_login="adminui~default:index"
 
 [loginpass:common]
 passwordHashAlgo=1
