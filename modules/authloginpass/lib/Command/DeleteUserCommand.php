@@ -8,6 +8,7 @@ namespace Jelix\Authentication\LoginPass\Command;
 
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 
 class DeleteUserCommand extends  AbstractCommand
@@ -22,6 +23,12 @@ class DeleteUserCommand extends  AbstractCommand
                 'login',
                 InputArgument::REQUIRED,
                 'login of the user'
+            )
+            ->addOption(
+                'backend',
+                'b',
+                InputOption::VALUE_REQUIRED,
+                'The backend name. By default the first one in the list of configured backends.'
             )
         ;
 
