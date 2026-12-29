@@ -8,6 +8,7 @@ namespace Jelix\Authentication\Account;
 
 use Jelix\Authentication\Account\Notification\AuthenticationNotifier;
 use Jelix\Authentication\Core\AuthSession\AuthUser;
+use Jelix\Authentication\Core\IdentityAttributes;
 use Jelix\Authentication\Core\Workflow\AccountWorkflowAdapterInterface;
 use Jelix\Authentication\Core\Workflow\Step\StepException;
 use Jelix\Authentication\Core\Workflow\WorkflowAction;
@@ -64,11 +65,23 @@ class AccountWorkflowAdapterForWorkflow implements AccountWorkflowAdapterInterfa
         // no account linked to the given idp user
         $isAccountAutoCreationAllowed = $this->isAccountAutoCreationAllowed();
 
-        // search an existing account having the same username, using the same
-        // username as the one used to create an account (claim mapping)
-        $account = $this->accountManager->getAccountFromAuthUser($authUser);
+        // search an existing account having the same username or the same email
+        $searchMode = $this->accountLinking->getSearchMode($idpId,
+            $workflowState->getWorkflowFeature(AccountWorkflowAdapterInterface::WORKFLOW_FEATURE_ACCOUNT_SEARCH));
+        $account = $this->searchExistingAccount($authUser, $idpId, $searchMode);
         if ($account) {
             $linkingMode = $this->accountLinking->getLinkingMode($idpId);
+            if ($linkingMode == AccountLinking::MODE_AUTO
+                && $searchMode == AccountLinking::SEARCH_EMAIL
+                && !$authUser->getAttribute(IdentityAttributes::EmailVerified)
+            ) {
+                // anybody could give the email of someone else to an identity provider
+                // that does not verify emails: the user must confirm the link
+                \jLog::log('search account: the email given by the idp '.$idpId.
+                    ' is not verified, the link with the account '.$account->getUserName().
+                    ' should be confirmed by email', 'auth');
+                $linkingMode = AccountLinking::MODE_EMAIL;
+            }
             if ($linkingMode == AccountLinking::MODE_OFF) {
                 \jLog::log('search account: an account '.$account->getUserName().
                     ' exists but cannot be attached to the idp '.$idpId, 'auth');
@@ -122,6 +135,39 @@ class AccountWorkflowAdapterForWorkflow implements AccountWorkflowAdapterInterfa
         $authUser->setAccount($account);
         $this->notifySuccess($account);
         return $result;
+    }
+
+    /**
+     * Search an existing account corresponding to the authenticated user,
+     * that is not linked to the identity provider.
+     *
+     * @param AuthUser $authUser
+     * @param string $idpId
+     * @param string $searchMode one of AccountLinking::SEARCH_* constants
+     * @return Account|null
+     * @throws StepException if several accounts have the email of the user
+     */
+    protected function searchExistingAccount(AuthUser $authUser, string $idpId, string $searchMode)
+    {
+        if ($searchMode == AccountLinking::SEARCH_USERNAME) {
+            // same username as the one used to create an account (claim mapping)
+            return $this->accountManager->getAccountFromAuthUser($authUser);
+        }
+
+        if ($searchMode == AccountLinking::SEARCH_EMAIL) {
+            $accounts = $this->accountManager->getAccountsFromAuthUserEmail($authUser);
+            if (count($accounts) > 1) {
+                // we cannot know which account is the user's one
+                \jLog::log('search account: several accounts have the email given by the idp '.
+                    $idpId.' for the user '.$authUser->getLogin(), 'auth');
+                throw new StepException(
+                    \jLocale::get('account~account.error.account.email.ambiguous')
+                );
+            }
+            return $accounts[0] ?? null;
+        }
+
+        return null;
     }
 
     /**

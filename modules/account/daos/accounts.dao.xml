@@ -52,6 +52,19 @@
              <eq property="email" expr="$pattern" />
          </conditions>
      </method>
+     <method name="findAllByEmail" type="php">
+         <parameter name="email" />
+         <body><![CDATA[
+            // emails are compared case-insensitively
+            $sql = $this->_selectClause.$this->_fromClause.$this->_whereClause;
+            $sql .= ($this->_whereClause == '' ? ' WHERE ' : ' AND ');
+            $sql .= 'LOWER('.$this->_conn->encloseName('accounts').'.'.$this->_conn->encloseName('email').') = ';
+            $sql .= $this->_prepareValue(strtolower(trim($email)), 'string');
+            $rs = $this->_conn->query($sql);
+            $this->finishInitResultSet($rs);
+            return $rs;
+         ]]></body>
+     </method>
      <method name="findAll" type="select">
          <order>
              <orderitem property="username" way="asc" />

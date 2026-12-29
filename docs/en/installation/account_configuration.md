@@ -10,8 +10,18 @@ This section explains the configuration for the `account` module.
 ; "on" value: when a user sign in, if he has no account, it's created automatically.
 autoCreateAccountOnLogin=on
 
+; How to search an existing account when a user signs in with an identity
+; provider that is not yet linked to an account:
+; - "email" (default): the account having the same email. If several accounts
+;   have this email, the authentication fails.
+; - "username": the account having the same username.
+; - "off": no search.
+; An identity provider may indicate its own value (loginpass indicates "username",
+; as its logins are the usernames of accounts): it has priority over this parameter.
+accountSearchOnLogin=email
+
 ; What to do when a user signs in with an identity provider that is not yet
-; linked to an account, and when an account with the same username exists:
+; linked to an account, and when an existing account is found:
 ; - "email" (default): a code is sent to the email of the account. The user
 ;   should type this code to link the account to the identity provider. If the
 ;   account has no email, the authentication fails.
@@ -27,13 +37,29 @@ accountLinkingCodeTTL=20
 ; The key is the identity provider id.
 [accounts:linking]
 ;loginpass=auto
+
+; the accountSearchOnLogin value can be set for each identity provider. It has
+; priority over the value indicated by the identity provider.
+; The key is the identity provider id.
+[accounts:search]
+;myidp=username
 ```
 
-Be careful with the `auto` value: the existing account is found only by its
-username. Use it only for identity providers that are trusted and that share
-the same usernames as your accounts (for example, your LDAP directory),
-else a user of an identity provider could get access to the account of another
-person having the same username.
+The username is meaningful only for the identity provider that gave it: the user
+`john` of an external identity provider is not necessarily the person owning the
+account `john`. So, for external identity providers, prefer the search by email.
+
+Be careful with the `auto` value:
+
+- with the search by username, use it only for identity providers that are trusted
+  and that share the same usernames as your accounts (for example, your LDAP directory),
+  else a user of an identity provider could get access to the account of another
+  person having the same username.
+- with the search by email, the account is linked automatically only if the identity
+  provider indicates that it has verified the email (attribute
+  `IdentityAttributes::EmailVerified`, `jelix/identity/emailverified`, set to true).
+  Else, anybody could give the email of someone else to an identity provider that does
+  not verify emails. When the email is not verified, the `email` mode is used instead.
 
 With the `email` value, only a person having access to the mailbox of the
 account can link it to a new identity provider. The user has 5 attempts to type

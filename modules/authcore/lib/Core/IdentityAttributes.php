@@ -27,6 +27,14 @@ class IdentityAttributes
     const Gender = 'jelix/identity/gender';
     const Webpage = 'jelix/identity/webpage';
 
+    /**
+     * Boolean attribute. True if the identity provider has verified that the user
+     * owns the email address (claim `email_verified` of OpenID Connect for example).
+     *
+     * It is not a claim to map to an account field, so it is not in getAttributes().
+     */
+    const EmailVerified = 'jelix/identity/emailverified';
+
     static function getAttributes()
     {
         return [

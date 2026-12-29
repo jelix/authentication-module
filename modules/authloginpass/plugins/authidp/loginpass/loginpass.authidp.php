@@ -6,6 +6,7 @@
  * @licence MIT
  */
 
+use Jelix\Authentication\Core\Workflow\AccountWorkflowAdapterInterface;
 use Jelix\Authentication\Core\IdentityProviderInterface;
 use Jelix\Authentication\LoginPass\Manager;
 
@@ -72,6 +73,9 @@ class loginpassIdentityProvider implements IdentityProviderInterface {
 
     public function getWorkflowFeatures(): array
     {
-        return array();
+        // logins of loginpass users are the usernames of accounts
+        return array(
+            AccountWorkflowAdapterInterface::WORKFLOW_FEATURE_ACCOUNT_SEARCH => 'username',
+        );
     }
 }

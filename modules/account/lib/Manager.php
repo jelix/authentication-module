@@ -88,6 +88,40 @@ class Manager
     }
 
     /**
+     * Retrieves accounts having the given email (case-insensitive).
+     *
+     * Emails are not unique, so several accounts may be returned.
+     *
+     * @param string $email
+     * @return Account[]
+     */
+    public function getAccountsByEmail($email)
+    {
+        $accounts = [];
+        if (trim($email) === '') {
+            return $accounts;
+        }
+        $dao = \jDao::get(self::$daoName, $this->daoProfile);
+        foreach ($dao->findAllByEmail($email) as $record) {
+            $accounts[] = new Account($record);
+        }
+        return $accounts;
+    }
+
+    /**
+     * Retrieves accounts having the email corresponding to the
+     * given authenticated user, according to the claim mapping.
+     *
+     * @param AuthUser $user
+     * @return Account[]
+     */
+    public function getAccountsFromAuthUserEmail(AuthUser $user)
+    {
+        $mappedFields = $this->claimMapping->mapAuthUserToAccountFields($user);
+        return $this->getAccountsByEmail($mappedFields['email'] ?? '');
+    }
+
+    /**
      * Creates an account object
      *
      * @return \jDaoRecordBase The record containing the account

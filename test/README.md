@@ -42,10 +42,11 @@ section of the configuration indicates its url).
 On the login page of the application, click on "Sign in with FakExtIDP", then choose a user:
 `john`, `clint`, `admin` or `grace`.
 
-* `admin` and `john` correspond to existing accounts (if `./appctl init-data` was launched):
+* `john` has the same email as an existing account (if `./appctl init-data` was launched):
   the first time, you have to confirm the link between the account and FakExtIDP with the code
   sent by email (see emails in `testapp/var/mails/`).
-* `clint` and `grace` have no account: the authentication fails, as the automatic creation
+* `admin` has not the same email as the account `admin`, and `clint` and `grace` have no account:
+  the authentication fails, as accounts are searched by email, and as the automatic creation
   of accounts is not enabled.
 
 Working with Xdebug

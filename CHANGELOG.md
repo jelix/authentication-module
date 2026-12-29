@@ -17,8 +17,18 @@ New features:
   New configuration parameters `accountLinkingOnLogin` (`email`, `auto` or `off`) and
   `accountLinkingCodeTTL` in the `accounts` section, and new section `accounts:linking`
   to set `accountLinkingOnLogin` for each identity provider.
+- New configuration parameter `accountSearchOnLogin` (`email`, `username` or `off`) in the
+  `accounts` section, and new section `accounts:search`, to indicate how to search an existing
+  account for a user not linked yet to an account. An identity provider can indicate its own
+  value with the new workflow feature `AccountWorkflowAdapterInterface::WORKFLOW_FEATURE_ACCOUNT_SEARCH`.
+- New identity attribute `IdentityAttributes::EmailVerified`.
 
 BEHAVIOR CHANGES:
+
+- When a user signs in with an identity provider not yet linked to an account, the existing
+  account is searched by email by default, instead of the username. The loginpass identity
+  provider still searches by username. Set `accountSearchOnLogin` to `username` to keep
+  the previous behavior.
 
 - An existing account is not linked anymore automatically to an identity provider during
   the authentication, when `autoCreateAccountOnLogin` is on. By default, the user should

@@ -38,6 +38,21 @@ class AccountLinking
     const MODE_AUTO = 'auto';
 
     /**
+     * An existing account is searched by its username
+     */
+    const SEARCH_USERNAME = 'username';
+
+    /**
+     * An existing account is searched by its email
+     */
+    const SEARCH_EMAIL = 'email';
+
+    /**
+     * No existing account is searched
+     */
+    const SEARCH_OFF = 'off';
+
+    /**
      * Maximum number of wrong codes before the request is cancelled
      */
     const MAX_ATTEMPTS = 5;
@@ -89,6 +104,50 @@ class AccountLinking
         }
         \jLog::log('Bad value for the account linking mode of the identity provider '.$idpId.': '.$value, 'warning');
         return self::MODE_OFF;
+    }
+
+    /**
+     * Gives how to search an existing account for a user authenticated by the
+     * given identity provider and not linked yet to an account.
+     *
+     * Configuration: `[accounts:search]` section (idpId=mode), then the value
+     * given by the identity provider, then `accounts[accountSearchOnLogin]`.
+     * Default is `email`.
+     *
+     * @param string $idpId
+     * @param string|null $idpSearchMode the search mode indicated by the identity provider
+     *                    (workflow feature `account.search`)
+     * @return string one of SEARCH_* constants
+     */
+    public function getSearchMode(string $idpId, ?string $idpSearchMode = null): string
+    {
+        $config = \jApp::config();
+        $section = 'accounts:search';
+        $value = null;
+        if (property_exists($config, $section) && is_array($config->$section)
+            && array_key_exists($idpId, $config->$section)
+        ) {
+            $value = $config->$section[$idpId];
+        }
+        elseif ($idpSearchMode !== null && $idpSearchMode !== '') {
+            $value = $idpSearchMode;
+        }
+        elseif (isset($config->accounts['accountSearchOnLogin'])) {
+            $value = $config->accounts['accountSearchOnLogin'];
+        }
+
+        if ($value === null || $value === '') {
+            return self::SEARCH_EMAIL;
+        }
+        // ini files are read with INI_SCANNER_TYPED: off value is a boolean
+        if ($value === false) {
+            return self::SEARCH_OFF;
+        }
+        if (in_array($value, [self::SEARCH_USERNAME, self::SEARCH_EMAIL, self::SEARCH_OFF], true)) {
+            return $value;
+        }
+        \jLog::log('Bad value for the account search mode of the identity provider '.$idpId.': '.$value, 'warning');
+        return self::SEARCH_OFF;
     }
 
     /**

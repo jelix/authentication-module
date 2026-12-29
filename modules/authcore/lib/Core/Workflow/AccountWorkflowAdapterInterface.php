@@ -27,6 +27,14 @@ interface AccountWorkflowAdapterInterface
     const WORKFLOW_FEATURE_UPDATE_ACCOUNT_AT_LOGIN = 'account.update';
 
     /**
+     * indicate to the account management how to search an existing account
+     * for a user that is not linked yet to an account: `'username'`, `'email'` or `'off'`.
+     * The configuration of the account management may override it.
+     * @see WorkflowState::getWorkflowFeature()
+     */
+    const WORKFLOW_FEATURE_ACCOUNT_SEARCH = 'account.search';
+
+    /**
      * result of searchAccount(): no account corresponding to the authenticated user
      * It will result as an authentication failure
      */
