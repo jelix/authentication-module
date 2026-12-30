@@ -62,9 +62,7 @@ class AccountWorkflowAdapterForWorkflow implements AccountWorkflowAdapterInterfa
             );
         }
 
-        // no account linked to the given idp user
-        $isAccountAutoCreationAllowed = $this->isAccountAutoCreationAllowed();
-
+        // no account linked to the given idp user:
         // search an existing account having the same username or the same email
         $searchMode = $this->getSearchMode($workflowState);
         $account = $this->searchExistingAccount($authUser, $idpId, $searchMode);
@@ -102,27 +100,16 @@ class AccountWorkflowAdapterForWorkflow implements AccountWorkflowAdapterInterfa
                 // the user should confirm that the account is its own, see getActionToLinkAccount()
                 return AccountWorkflowAdapterInterface::SEARCH_RESULT_ACCOUNT_TO_LINK;
             }
-            $result = AccountWorkflowAdapterInterface::SEARCH_RESULT_ACCOUNT_FOUND;
         }
-        else if ($isAccountAutoCreationAllowed) {
-            // account not found, create it
-            $account = $this->accountManager->createAccountFromAuthUser($authUser);
-            if (!$account) {
-                // the account may have been created in the meantime by a concurrent request
-                throw new StepException(
-                    \jLocale::get('account~account.error.no.account',
-                        $authUser->getLogin())
-                );
-            }
-            // XXX when there will be a form to complete Account information
-            // $result = AccountManagerInterface::SEARCH_RESULT_ACCOUNT_TO_CREATE;
-            $result = AccountWorkflowAdapterInterface::SEARCH_RESULT_ACCOUNT_CREATED;
+        else if ($this->isAccountCreationAllowed()) {
+            // the user should fill a form to create the account, see getActionToCreateAccount()
+            return AccountWorkflowAdapterInterface::SEARCH_RESULT_ACCOUNT_TO_CREATE;
         }
         else {
             return AccountWorkflowAdapterInterface::SEARCH_RESULT_ACCOUNT_NOT_FOUND;
         }
 
-        // we have a new account or an account without idp attached, let's attach it
+        // we have an account without idp attached, let's attach it
         $this->accountManager->attachAccountToIdp(
             $account->getAccountId(),
             $idpId,
@@ -133,7 +120,7 @@ class AccountWorkflowAdapterForWorkflow implements AccountWorkflowAdapterInterfa
 
         $authUser->setAccount($account);
         $this->notifySuccess($account);
-        return $result;
+        return AccountWorkflowAdapterInterface::SEARCH_RESULT_ACCOUNT_FOUND;
     }
 
     /**
@@ -181,12 +168,12 @@ class AccountWorkflowAdapterForWorkflow implements AccountWorkflowAdapterInterfa
     }
 
     /**
-     * Indicates if an account can be created automatically when the
-     * authenticated user has no account.
+     * Indicates if the authenticated user can create an account, with a form,
+     * when he has no account.
      *
      * Configuration parameter: `accounts[autoCreateAccountOnLogin]`.
      */
-    protected function isAccountAutoCreationAllowed() : bool
+    protected function isAccountCreationAllowed() : bool
     {
         $config = \jApp::config()->accounts ?? [];
         return !empty($config['autoCreateAccountOnLogin']);
@@ -248,21 +235,20 @@ class AccountWorkflowAdapterForWorkflow implements AccountWorkflowAdapterInterfa
         $notifier->successAuth($account);
     }
 
+    /**
+     * Gives the action where the user should fill the form to create its account.
+     *
+     * @see \createaccountCtrl
+     */
     public function getActionToCreateAccount(AuthUser $user) : ?WorkflowAction
     {
-        // XXX when there will be an form to complete Account information
-        // the url to redirect immediately, to fill the account form
-        /*
-        $account = $user->getAccount();
-        $formUrl = \jUrl::get('account~createaccount:form',
-                        array('accountid'=>$account->getAccountId()));
-        */
-        // add this workflow action, by indicating the possible other action
-        // after filling the form
-        /*return new WorkflowAction($formUrl, [
-            new \jSelectorActFast('classic', 'account', 'createaccount:save'),
-        ]);
-        */
-        return null;
+        return new WorkflowAction(
+            \jUrl::get('account~createaccount:form'),
+            [
+                new \jSelectorActFast('classic', 'account', 'createaccount:form'),
+                new \jSelectorActFast('classic', 'account', 'createaccount:save'),
+                new \jSelectorActFast('classic', 'account', 'createaccount:cancel'),
+            ]
+        );
     }
 }

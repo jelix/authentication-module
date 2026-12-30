@@ -19,6 +19,8 @@ $logins = array(
         [ 'login' => 'clint', 'name' => 'Clint Eastwood', 'email' => 'eastwood@jelix.org'],
         [ 'login' => 'admin', 'name' => 'Roger Admin', 'email' => 'admin@jelix.org'],
         [ 'login' => 'grace', 'name' => 'Grace Hopper', 'email' => 'grace@jelix.org'],
+        // user without email
+        [ 'login' => 'noemail', 'name' => 'Nemo Noemail', 'email' => ''],
 );
 
 /**

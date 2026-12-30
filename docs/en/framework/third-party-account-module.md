@@ -209,6 +209,7 @@ Your account workflow adapter should be changed:
 - `searchAccount` must return `AccountWorkflowAdapterInterface::SEARCH_RESULT_ACCOUNT_TO_CREATE`
 - the `getActionToCreateAccount()` method must return the action to redirect to, that will display
   and save the form to create the account 
+  (if it returns `null`, the step is considered as done, and the authentication continues without account)
 - you must implement the controller for this action
 
 

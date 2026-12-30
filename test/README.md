@@ -40,14 +40,15 @@ and integrated into the application by the `fakextidp` module (the `fakextidp_id
 section of the configuration indicates its url).
 
 On the login page of the application, click on "Sign in with FakExtIDP", then choose a user:
-`john`, `clint`, `admin` or `grace`.
+`john`, `clint`, `admin`, `grace` or `noemail`.
 
 * `john` has the same email as an existing account (if `./appctl init-data` was launched):
   the first time, you have to confirm the link between the account and FakExtIDP with the code
   sent by email (see emails in `testapp/var/mails/`).
-* `admin` has not the same email as the account `admin`, and `clint` and `grace` have no account:
-  the authentication fails, as accounts are searched by email, and as the automatic creation
-  of accounts is not enabled.
+* `clint` and `grace` have no account: a form is displayed to create it.
+* `admin` has not the same email as the account `admin`, and accounts are searched by email: the
+  form is displayed too, and another username should be chosen.
+* `noemail` has no email: it should be typed into the form.
 
 Working with Xdebug
 ===================

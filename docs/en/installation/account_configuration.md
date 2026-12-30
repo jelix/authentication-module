@@ -7,7 +7,8 @@ This section explains the configuration for the `account` module.
 
 [accounts]
 
-; "on" value: when a user sign in, if he has no account, it's created automatically.
+; "on" value: when a user signs in, if he has no account, a form is displayed
+; to create it. "off" value: the authentication fails.
 autoCreateAccountOnLogin=on
 
 ; How to search an existing account when a user signs in with an identity
@@ -54,7 +55,9 @@ Be careful with the `auto` value:
 - with the search by username, use it only for identity providers that are trusted
   and that share the same usernames as your accounts (for example, your LDAP directory),
   else a user of an identity provider could get access to the account of another
-  person having the same username.
+  person having the same username. Do not use it either if users of other identity
+  providers can create an account (`autoCreateAccountOnLogin=on`), as they choose their
+  username: someone could take the username of another person before this person signs in.
 - with the search by email, the account is linked automatically only if the identity
   provider indicates that it has verified the email (attribute
   `IdentityAttributes::EmailVerified`, `jelix/identity/emailverified`, set to true).
@@ -66,6 +69,33 @@ account can link it to a new identity provider. The user has 5 attempts to type
 the right code. The pages to type the code are provided by the `account` module
 (controller `account~linkaccount`), during the `link_account` step of the
 authentication workflow.
+
+
+Creation of an account by the user
+----------------------------------
+
+When `autoCreateAccountOnLogin` is `on`, and when no account corresponds to the
+authenticated user, the user should fill a form to create its account. The account is then
+linked to the identity provider. The pages are provided by the `account` module (controller
+`account~createaccount`), during the `create_account` step of the authentication workflow.
+
+The form is prefilled with data given by the identity provider (see the claim mapping below).
+
+- The username can be changed by the user, except if the identity provider declares that its logins
+  are the usernames of accounts, like loginpass, and if this username is not used yet.
+  It should not be used by another account. So it may be different from the login known by the identity provider.
+  A username that belongs to groups of jAcl2 without having an account is refused too, so nobody can
+  get these rights by choosing it. There is an exception for the user's own login, when the identity
+  provider declares that its logins are the usernames of accounts, like loginpass.
+- Rights of jAcl2 are attached to the username of the account, not to the login known by the identity
+  provider. LDAP groups are synchronized with the LDAP login, so the username of the account of an
+  LDAP user should be its LDAP login.
+- The email given by the identity provider cannot be changed. If the identity provider does not
+  give a valid email, the user should type it, and it should not be used by another account.
+  This email is not verified.
+
+If you overload the form `account~createaccount`, additional fields are stored into the
+columns of the account table having the same names.
 
 
 Claim mapping

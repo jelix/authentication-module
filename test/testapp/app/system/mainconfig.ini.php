@@ -247,5 +247,8 @@ featureDeleteUser=on
 featureChangePassword=on
 aclAdapterClass="\Jelix\Authentication\LoginPass\LdapAcl2Adapter"
 
+[accounts]
+autoCreateAccountOnLogin=on
+
 [accounts:claim-mapping]
 

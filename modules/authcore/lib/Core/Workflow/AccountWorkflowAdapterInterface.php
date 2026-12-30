@@ -86,9 +86,15 @@ interface AccountWorkflowAdapterInterface
      * When an account has to be created with some controllers (searchAccount has returned SEARCH_RESULT_ACCOUNT_TO_CREATE),
      * this method should return all the action involved into the account creation
      *
+     * It is called once, when the `create_account` step starts. The controller of the action
+     * should give the created account to `Workflow::setNewAccountToUser()`, and then
+     * redirect the user to `Workflow::getNextAuthenticationUrl()`.
+     *
+     * If it returns null, the step is considered as done.
+     *
      * @param AuthUser $user
      *
-     * @return WorkflowAction
+     * @return WorkflowAction|null
      */
     public function getActionToCreateAccount(AuthUser $user) : ?WorkflowAction;
 

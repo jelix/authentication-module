@@ -22,6 +22,8 @@ New features:
   account for a user not linked yet to an account. An identity provider can indicate its own
   value with the new workflow feature `AccountWorkflowAdapterInterface::WORKFLOW_FEATURE_ACCOUNT_SEARCH`.
 - New identity attribute `IdentityAttributes::EmailVerified`.
+- When a user has no account and when `autoCreateAccountOnLogin` is on, a form allows him to
+  create its account during the authentication (workflow step `create_account`).
 
 BEHAVIOR CHANGES:
 
@@ -34,6 +36,13 @@ BEHAVIOR CHANGES:
   the authentication, when `autoCreateAccountOnLogin` is on. By default, the user should
   confirm the link with a code sent by email. Set `accountLinkingOnLogin` to `auto` to keep
   the previous behavior.
+- When `autoCreateAccountOnLogin` is on, an account is not created anymore automatically:
+  the user should fill a form to create it.
+- `Jelix\Authentication\Core\Acl2Adapter` gives to jAcl2 the username of the account, instead of the
+  login given by the identity provider, which is now used only when the user has no account. So a user
+  whose login is the same as the username of another person does not get anymore rights of this person.
+  If some accounts have a username different from the login of the identity provider, check that their
+  rights are attached to the username of the account.
 - The event `AuthWorkflowStep` for the step `check_account` is now dispatched after an account has been created. 
   The event object `CheckAccountEvent` has a new method `isAccountNewlyCreated()` to know if the account has been created just before the dispatch.
 
@@ -50,6 +59,19 @@ Fixes:
   to know if an email is known by the application. A fake request behaves now like a real one.
 - When an existing account was found by email, the confirmation code was sent for the account having
   the username given by the identity provider, instead of the account having the email.
+- The profile page used the account having the login given by the identity provider as username,
+  instead of the account of the authenticated user, which may have another username.
+- The email of the account is not erased anymore during the login, when the identity provider
+  does not give an email.
+- Deleting its account from the profile page could delete the loginpass user of another person, when the
+  user was authenticated with another identity provider. All links with identity providers are now deleted.
+- Security: an account was deleted by a simple link to `account~profile:delete`, without confirmation nor
+  protection against CSRF. This action displays now a page to confirm the deletion.
+- Security: the response to the event `CanAccountBeDeleted` only hid the button of the profile page. The deletion
+  is now refused if it is not allowed.
+- Commands `account:idp:set` and `account:idp:unset` checked the link with loginpass, instead of the link
+  with the given identity provider.
+- Fatal error in the workflow when `getActionToCreateAccount()` returned null.
 - `Workflow::cancel()`: the reason was lost when the `fail` transition was applied.
 - When a step of the workflow fails with a `StepException`, the workflow goes now to the
   `auth_fail` step, so the error message is stored with `jMessage`, and the login page
@@ -72,6 +94,8 @@ New API:
 - New constant `AccountWorkflowAdapterInterface::SEARCH_RESULT_ACCOUNT_TO_LINK` and new method
   `AccountWorkflowAdapterInterface::getActionToLinkAccount()`, for the new workflow step `link_account`.
 - New class `Jelix\Authentication\Account\AccountLinking` and new method `Manager::getAccountById()`.
+- New class `Jelix\Authentication\Account\AccountCreation`, new methods `Manager::getMappedFields()` and
+  `Manager::inTransaction()`, new parameter `$fields` on `Manager::createAccountFromAuthUser()`.
 - New methods `UserRequest::getContent()` and `UserRequest::saveAsCancelled()`.
 
 BREAKING CHANGES:

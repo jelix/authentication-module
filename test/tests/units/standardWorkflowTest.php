@@ -412,6 +412,19 @@ class standardWorkflowTest extends TestCase
         $this->assertEquals($this->workflowState::END_STATUS_SUCCESS, $this->workflowState->getEndStatus());
     }
 
+    public function testCreateAccountStepWithoutAction()
+    {
+        $this->accountManager->setSearchResult(AccountWorkflowAdapterForTest::SEARCH_RESULT_ACCOUNT_TO_CREATE);
+        $this->evDispatcher->setListenerForStep('check_account', function($event) {});
+
+        $workflow = $this->standardWorkflow->start($this->workflowState);
+        $workflow->setFinalUrl('http://localhost/home');
+
+        // no action to create the account: the step is considered as done
+        $this->assertEquals('http://localhost/home', $workflow->getNextAuthenticationUrl());
+        $this->assertTrue($workflow->isSuccess());
+    }
+
     public function testCheckAccountSetAccountPropagates()
     {
         $this->accountManager->testSetActionToCreateAccount(null);

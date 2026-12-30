@@ -135,6 +135,27 @@ class Manager
         return $newAccount;
     }
 
+    /**
+     * Executes the given function into a transaction on the database of accounts
+     *
+     * @param callable $callback
+     * @return mixed the value returned by the function
+     */
+    public function inTransaction(callable $callback)
+    {
+        $connection = \jDb::getConnection($this->daoProfile);
+        $connection->beginTransaction();
+        try {
+            $result = $callback();
+            $connection->commit();
+            return $result;
+        }
+        catch (\Throwable $e) {
+            $connection->rollback();
+            throw $e;
+        }
+    }
+
     public function saveNewAccount($newAccount)
     {
         $dao = \jDao::get(self::$daoName, $this->daoProfile);
@@ -143,12 +164,13 @@ class Manager
 
     /**
      * @param AuthUser $user
-     * @param \jDaoRecordBase $accountRecord
+     * @param \jDaoRecordBase|object $accountRecord
+     * @param bool $splitName true if empty first name and last name should be filled from the name of the user
      * @return void
      */
-    protected function updateNames(AuthUser $user, $login, $accountRecord)
+    protected function updateNames(AuthUser $user, $login, $accountRecord, $splitName = true)
     {
-        if (empty($accountRecord->firstname) && empty($accountRecord->lastname)) {
+        if ($splitName && empty($accountRecord->firstname) && empty($accountRecord->lastname)) {
             $displayName = $user->getName();
             if ($displayName && $displayName !== $login) {
                 $names = explode(' ', $displayName, 2);
@@ -180,18 +202,39 @@ class Manager
     }
 
     /**
+     * Gives values of account fields corresponding to the authenticated user,
+     * according to the claim mapping, as they would be stored into a new account.
+     *
+     * @param AuthUser $user
+     * @return array associative array of account field => value
+     */
+    public function getMappedFields(AuthUser $user)
+    {
+        $fields = array_merge(
+            ['firstname' => '', 'lastname' => '', 'displayname' => ''],
+            $this->claimMapping->mapAuthUserToAccountFields($user)
+        );
+        $record = (object) $fields;
+        $this->updateNames($user, $fields['username'], $record);
+        return (array) $record;
+    }
+
+    /**
      * Creates a new account from the authenticated user
      *
      * Uses the claim-mapping configuration to map identity attributes
      * to account fields.
      *
      * @param AuthUser $user The user to create
+     * @param int|null $status one of STATUS_* constants. Default is STATUS_VALID
+     * @param array $fields values of account fields (given by the user for example),
+     *                      that replace values coming from identity attributes.
      *
      * @return Account|null The new account or null if account already exists.
      */
-    public function createAccountFromAuthUser(AuthUser $user, $status = null)
+    public function createAccountFromAuthUser(AuthUser $user, $status = null, array $fields = [])
     {
-        $mappedFields = $this->claimMapping->mapAuthUserToAccountFields($user);
+        $mappedFields = array_merge($this->claimMapping->mapAuthUserToAccountFields($user), $fields);
 
         $login = $mappedFields['username'];
         if ($this->accountExists($login)) {
@@ -213,7 +256,9 @@ class Manager
             }
         }
 
-        $this->updateNames($user, $login, $newAccount);
+        // if names are given explicitly, even empty, do not guess them
+        $splitName = !isset($fields['firstname']) && !isset($fields['lastname']);
+        $this->updateNames($user, $login, $newAccount, $splitName);
 
         $newAccount->status = $status;
         $this->saveNewAccount($newAccount);
@@ -234,6 +279,10 @@ class Manager
         }
 
         $mappedFields = $this->claimMapping->mapAuthUserToAccountFields($user);
+        if (($mappedFields['email'] ?? '') === '') {
+            // no email given by the idp: keep the email given by the user
+            unset($mappedFields['email']);
+        }
         foreach ($mappedFields as $field => $value) {
             if (in_array($field, ['account_id', 'username', 'status', 'notify_auth_success', 'create_date', 'modify_date'])) {
                 continue;
@@ -264,15 +313,20 @@ class Manager
     }
 
     /**
+     * Gives the up-to-date account of the authenticated user.
+     *
+     * The username of the account may be different from the login given by the
+     * identity provider, so the account is the one set during the authentication.
+     *
      * @return Account|null
      */
     public function getCurrentUserAccount()
     {
         $user = jAuthentication::getCurrentUser();
-        if (!$user) {
+        if (!$user || !$user->getAccount()) {
             return null;
         }
-        return $this->getAccount($user->getLogin());
+        return $this->getAccountById($user->getAccount()->getAccountId());
     }
 
     /**

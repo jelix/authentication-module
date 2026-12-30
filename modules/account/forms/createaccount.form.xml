@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<form xmlns="http://jelix.org/ns/forms/1.1">
+
+    <input type="string" ref="username" required="true" maxlength="255">
+        <label locale="account~account.profile.th.username"/>
+    </input>
+
+    <input type="string" ref="firstname" maxlength="100">
+        <label locale="account~account.profile.th.firstname"/>
+    </input>
+
+    <input type="string" ref="lastname" maxlength="100">
+        <label locale="account~account.profile.th.lastname"/>
+    </input>
+
+    <input type="string" ref="displayname" maxlength="255">
+        <label locale="account~account.profile.th.displayname"/>
+    </input>
+
+    <input type="email" ref="email" required="true">
+        <label locale="account~account.profile.th.email"/>
+    </input>
+
+    <submit ref="submit">
+        <label locale="account~account.create.form.submit.label"/>
+    </submit>
+
+</form>
