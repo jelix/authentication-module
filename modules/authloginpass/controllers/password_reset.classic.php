@@ -1,15 +1,13 @@
 <?php
 /**
 * @author    Laurent Jouanneau <laurent@jelix.org>
-* @copyright 2007-2024 Laurent Jouanneau
+* @copyright 2007-2026 Laurent Jouanneau
 *
 * @link      https://jelix.org
 * @licence   MIT
 */
 
 use Jelix\Authentication\LoginPass\FormPassword;
-use Jelix\Authentication\LoginPass\Manager;
-use Jelix\Authentication\LoginPass\PasswordReset;
 use Jelix\Authentication\LoginPass\PasswordResetException;
 use Jelix\Authentication\RequestConfirmation\RequestException;
 
@@ -131,8 +129,6 @@ class password_resetCtrl extends \Jelix\Authentication\LoginPass\AbstractPasswor
         $rep = $this->_getLoginPassResponse(jLocale::get('password.form.title'), jLocale::get('password.page.title'));
 
         $requestId = $this->param('request_id');
-        $confRequests = new \Jelix\Authentication\RequestConfirmation\Requests();
-        $req = $confRequests->getRequest($requestId);
 
         $form = jForms::get('password_reset_code');
         if (!$form) {
@@ -143,7 +139,6 @@ class password_resetCtrl extends \Jelix\Authentication\LoginPass\AbstractPasswor
         $tpl->assign('requestId', $requestId);
         $tpl->assign('form', $form);
         $tpl->assign('error_status', '');
-        $tpl->assign('email', ($req?$req->getEmail():''));
 
         $rep->body->assign('MAIN', $tpl->fetch('password_reset_code'));
         return $rep;
@@ -159,6 +154,10 @@ class password_resetCtrl extends \Jelix\Authentication\LoginPass\AbstractPasswor
             return $repError;
         }
         $requestId = $this->param('request_id');
+        if (!$this->request->isPostMethod()) {
+            return $this->redirect('password_reset:code', array('request_id' => $requestId));
+        }
+
         $form = jForms::fill('password_reset_code');
         if (!$form || !$form->check()) {
             return $this->redirect('password_reset:code', array('request_id'=> $requestId));

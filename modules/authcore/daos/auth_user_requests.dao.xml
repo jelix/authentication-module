@@ -18,6 +18,9 @@
       <property name="req_login" fieldname="req_login" required="yes" datatype="string" maxlength="255" />
       <property name="req_email" fieldname="req_email" required="yes" datatype="string" maxlength="255" />
       <property name="req_content" fieldname="req_content" datatype="text" />
+      <!-- number of remaining attempts to give the confirmation code -->
+      <property name="req_remaining_attempts" fieldname="req_remaining_attempts"
+                required="yes" datatype="integer" default="5"/>
 
    </record>
    <factory>
@@ -33,6 +36,31 @@
          <conditions>
              <eq property="req_email" expr="$email" />
          </conditions>
+     </method>
+
+     <!-- use an attempt to give the code, if there are remaining attempts.
+          It returns the number of updated records (0 or 1). The update is atomic, so
+          parallel attempts cannot exceed the limit. -->
+     <method name="useAttempt" type="update">
+         <parameter name="reqId" />
+         <conditions>
+             <eq property="req_id" expr="$reqId"/>
+             <gt property="req_remaining_attempts" value="0"/>
+         </conditions>
+         <values>
+             <value property="req_remaining_attempts" expr="req_remaining_attempts - 1"/>
+         </values>
+     </method>
+
+     <!-- give back an attempt, used when the code was right -->
+     <method name="giveBackAttempt" type="update">
+         <parameter name="reqId" />
+         <conditions>
+             <eq property="req_id" expr="$reqId"/>
+         </conditions>
+         <values>
+             <value property="req_remaining_attempts" expr="req_remaining_attempts + 1"/>
+         </values>
      </method>
 
      <method name="findAll" type="select">

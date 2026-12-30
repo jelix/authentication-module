@@ -41,6 +41,13 @@ Fixes:
 
 - Security: the id of a confirmation request (password reset...) was computed from the
   confirmation code, so the code could be found from the id given in URLs. The id is now random.
+- Security: the number of attempts to give the code of a confirmation request (password reset,
+  account linking...) is now limited (5 by default). The number of remaining attempts is stored
+  into the new field `req_remaining_attempts` of the `auth_user_requests` table, and the request
+  is cancelled when there are no more attempts.
+- Security: during a password reset with an unknown email, the fake request could be distinguished
+  from a real request (other error message, email in the link to send a new code), so it was possible
+  to know if an email is known by the application. A fake request behaves now like a real one.
 - `Workflow::cancel()`: the reason was lost when the `fail` transition was applied.
 - When a step of the workflow fails with a `StepException`, the workflow goes now to the
   `auth_fail` step, so the error message is stored with `jMessage`, and the login page
@@ -48,6 +55,12 @@ Fixes:
   store anymore the error message into the `LOGINPASS_ERROR` session variable.
 
 New API:
+
+- `Requests::createRequest()` has a new parameter `$maxAttempts`, `checkRequest()` throws a
+  `RequestException` with the new code `RequestException::CODE_TOO_MANY_ATTEMPTS`, and
+  `UserRequest` has a new method `getRemainingAttempts()`.
+- New method `Requests::createFakeRequest()` and new status `UserRequest::STATUS_FAKE`.
+  `Requests::createCancelledRequest()` is deprecated.
 
 - New method `jAuthentication::authenticationFail()`
 - The `CheckAccountEvent` class has a new method `setAccount()` to change the account associated to the authenticated user.

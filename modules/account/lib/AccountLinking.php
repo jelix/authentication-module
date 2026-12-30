@@ -57,8 +57,6 @@ class AccountLinking
      */
     const MAX_ATTEMPTS = 5;
 
-    const SESSION_ATTEMPTS_KEY = 'ACCOUNT_LINK_ATTEMPTS';
-
     protected Manager $accountManager;
 
     public function __construct(?Manager $accountManager = null)
@@ -183,7 +181,8 @@ class AccountLinking
                 'accountId' => $account->getAccountId(),
                 'idpId' => $idpId,
                 'idpUserId' => $authUser->getIdpUserId(),
-            ])
+            ]),
+            self::MAX_ATTEMPTS
         );
 
         $notifier = new AccountLinkNotifier();
@@ -238,11 +237,8 @@ class AccountLinking
             $request = (new Requests())->checkRequest($requestId, $code);
         }
         catch (RequestException $e) {
-            if ($e->getCode() == RequestException::CODE_BAD_CONFIRMATION_CODE
-                && $this->incrementAttempts($requestId) >= self::MAX_ATTEMPTS
-            ) {
-                $request->saveAsCancelled();
-                $this->clearAttempts($requestId);
+            // the number of attempts is managed by Requests, which cancels the request
+            if ($e->getCode() == RequestException::CODE_TOO_MANY_ATTEMPTS) {
                 \jLog::log('account link: too many wrong codes for the account '.$request->getLogin().
                     ' and the idp '.$idpId, 'auth');
                 throw new AccountLinkingException(
@@ -260,7 +256,6 @@ class AccountLinking
 
         $request->saveAsChecked();
         $request->saveAsConfirmed();
-        $this->clearAttempts($requestId);
 
         $this->accountManager->attachAccountToIdp(
             $account->getAccountId(),
@@ -284,7 +279,6 @@ class AccountLinking
         if ($request) {
             $request->saveAsCancelled();
         }
-        $this->clearAttempts($requestId);
     }
 
     protected function isRequestForUser(UserRequest $request, string $idpId, AuthUser $authUser): bool
@@ -294,19 +288,6 @@ class AccountLinking
             && isset($content['accountId'], $content['idpId'], $content['idpUserId'])
             && $content['idpId'] === $idpId
             && (string) $content['idpUserId'] === (string) $authUser->getIdpUserId();
-    }
-
-    protected function incrementAttempts(string $requestId): int
-    {
-        if (!isset($_SESSION[self::SESSION_ATTEMPTS_KEY][$requestId])) {
-            $_SESSION[self::SESSION_ATTEMPTS_KEY][$requestId] = 0;
-        }
-        return ++$_SESSION[self::SESSION_ATTEMPTS_KEY][$requestId];
-    }
-
-    protected function clearAttempts(string $requestId)
-    {
-        unset($_SESSION[self::SESSION_ATTEMPTS_KEY][$requestId]);
     }
 
     /**

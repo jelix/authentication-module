@@ -128,7 +128,8 @@ class accountLinkingTest extends TestCase
             $account->getUserName(),
             $account->getEmail(),
             new \DateInterval('PT5M'),
-            json_encode(['accountId' => $account->getAccountId(), 'idpId' => $idpId, 'idpUserId' => $idpUserId])
+            json_encode(['accountId' => $account->getAccountId(), 'idpId' => $idpId, 'idpUserId' => $idpUserId]),
+            AccountLinking::MAX_ATTEMPTS
         );
     }
 
@@ -187,6 +188,8 @@ class accountLinkingTest extends TestCase
         $linking = new AccountLinking();
 
         for ($i = 1; $i < AccountLinking::MAX_ATTEMPTS; $i++) {
+            // the number of attempts does not depend on the session
+            //$_SESSION = [];
             try {
                 $linking->confirmLinking($request->getRequestId(), 'badcode', 'extidp', $authUser);
                 $this->fail('A bad code should not be accepted');

@@ -1,7 +1,7 @@
 <?php
 /**
  * @author    Laurent Jouanneau
- * @copyright 2024 Laurent Jouanneau
+ * @copyright 2024-2026 Laurent Jouanneau
  * @link      https://jelix.org
  * @licence   MIT
  */
@@ -16,11 +16,21 @@ class UserRequest
     const TYPE_EMAIL_CHANGE = 'EMAIL_CHANGE';
     const TYPE_ACCOUNT_LINK = 'ACCOUNT_LINK';
 
+    /** @var string the request is pending, we're waiting after the user's code. */
     const STATUS_PENDING = 'PENDING';
+    /** @var string the user has given the right code */
     const STATUS_CHECKED = 'CHECKED';
-    const STATUS_EXPIRED = 'EXPIRED';
+    /** @var string the process that needs the confirmation code, has been finished */
     const STATUS_CONFIRMED = 'CONFIRMED';
+    /** @var string the request has expired */
+    const STATUS_EXPIRED = 'EXPIRED';
+    /** @var string the request has been canceled */
     const STATUS_CANCELLED = 'CANCELLED';
+    /**
+     * fake request, behaving like a pending request, but no code is accepted
+     * @see Requests::createFakeRequest()
+     */
+    const STATUS_FAKE = 'FAKE';
 
     /**
      * @var \jDaoRecordBase
@@ -65,6 +75,14 @@ class UserRequest
     public function getContent()
     {
         return $this->daoRecord->req_content;
+    }
+
+    /**
+     * @return int the number of remaining attempts to give the code
+     */
+    public function getRemainingAttempts()
+    {
+        return intval($this->daoRecord->req_remaining_attempts);
     }
 
     public function getRequestId()

@@ -1,7 +1,7 @@
 <?php
 /**
  * @author    Laurent Jouanneau <laurent@jelix.org>
- * @copyright 2018-2024 Laurent Jouanneau
+ * @copyright 2018-2026 Laurent Jouanneau
  *
  * @link      https://jelix.org
  * @licence   MIT
@@ -156,8 +156,9 @@ class PasswordReset {
     {
         $request = new Requests();
 
-        $req = $request->createCancelledRequest(
-            UserRequest::TYPE_RECOVERY_ACCOUNT
+        $req = $request->createFakeRequest(
+            UserRequest::TYPE_RECOVERY_ACCOUNT,
+            $this->config->getValidationKeyTTL()
         );
 
         return $req->getRequestId();
@@ -165,7 +166,7 @@ class PasswordReset {
 
     /**
      * @param string $requestId
-     * @param string $key
+     * @param string $code
      * @return AuthUser|string An error code or the user object if the key is ok
      * @throws \Exception
      */

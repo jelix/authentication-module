@@ -11,7 +11,6 @@ class confirmationRequestTest extends TestCase
     protected static $reqId;
     protected static $reqCode;
     protected static $reqId2;
-    protected static $reqCode2;
 
     public function testCreateConfirmationRequest()
     {
@@ -36,22 +35,23 @@ class confirmationRequestTest extends TestCase
     /**
      * @depends testCreateConfirmationRequest
      */
-    public function testCreateCancelledConfirmationRequest()
+    public function testCreateFakeConfirmationRequest()
     {
         $requests = new Requests();
-        $userReq = $requests->createCancelledRequest(UserRequest::TYPE_RECOVERY_ACCOUNT);
+        $userReq = $requests->createFakeRequest(UserRequest::TYPE_RECOVERY_ACCOUNT);
         self::$reqId2 = $userReq->getRequestId();
-        self::$reqCode2 = $userReq->getReadableRequestCode();
         $this->assertNotEmpty($userReq->getRequestId());
+        // the code is hashed like a real one, but it is not given
         $this->assertNotEmpty($userReq->getHashedRequestCode());
+        $this->assertNull($userReq->getReadableRequestCode());
         $this->assertEquals('', $userReq->getLogin());
         $this->assertEquals('', $userReq->getEmail());
-        $this->assertTrue($userReq->hasStatus($userReq::STATUS_CANCELLED));
+        $this->assertTrue($userReq->hasStatus($userReq::STATUS_FAKE));
 
     }
 
     /**
-     * @depends testCreateCancelledConfirmationRequest
+     * @depends testCreateFakeConfirmationRequest
      */
     public function testGetConfirmationRequest()
     {
@@ -66,7 +66,7 @@ class confirmationRequestTest extends TestCase
         $this->assertNotNull($userReq);
         $this->assertEquals(self::$reqId2, $userReq->getRequestId());
         $this->assertNull($userReq->getReadableRequestCode());
-        $this->assertTrue($userReq->hasStatus($userReq::STATUS_CANCELLED));
+        $this->assertTrue($userReq->hasStatus($userReq::STATUS_FAKE));
     }
 
     /**
@@ -158,4 +158,86 @@ class confirmationRequestTest extends TestCase
 
     }
 
+
+    protected function checkCodeAndGetError(Requests $requests, $reqId, $code)
+    {
+        try {
+            $requests->checkRequest($reqId, $code);
+        }
+        catch (RequestException $e) {
+            return $e->getCode();
+        }
+        return 0;
+    }
+
+    public function testRemainingAttempts()
+    {
+        $requests = new Requests();
+        $userReq = $requests->createRequest(
+            UserRequest::TYPE_RECOVERY_ACCOUNT,
+            'bernard',
+            'bernard@example.com',
+            new \DateInterval('PT5M'),
+            null,
+            3);
+        $reqId = $userReq->getRequestId();
+        $code = $userReq->getReadableRequestCode();
+        $this->assertEquals(3, $userReq->getRemainingAttempts());
+
+        // a good code does not use an attempt
+        $this->assertEquals(0, $this->checkCodeAndGetError($requests, $reqId, $code));
+        $this->assertEquals(3, $requests->getRequest($reqId)->getRemainingAttempts());
+
+        // wrong codes use attempts
+        $this->assertEquals(RequestException::CODE_BAD_CONFIRMATION_CODE, $this->checkCodeAndGetError($requests, $reqId, 'bad'));
+        $this->assertEquals(2, $requests->getRequest($reqId)->getRemainingAttempts());
+        $this->assertEquals(RequestException::CODE_BAD_CONFIRMATION_CODE, $this->checkCodeAndGetError($requests, $reqId, 'bad'));
+        $this->assertEquals(1, $requests->getRequest($reqId)->getRemainingAttempts());
+
+        // the good code is still accepted
+        $this->assertEquals(0, $this->checkCodeAndGetError($requests, $reqId, $code));
+        $this->assertEquals(1, $requests->getRequest($reqId)->getRemainingAttempts());
+
+        // last attempt: the request is cancelled
+        $this->assertEquals(RequestException::CODE_TOO_MANY_ATTEMPTS, $this->checkCodeAndGetError($requests, $reqId, 'bad'));
+        $userReq = $requests->getRequest($reqId);
+        $this->assertEquals(0, $userReq->getRemainingAttempts());
+        $this->assertTrue($userReq->hasStatus(UserRequest::STATUS_CANCELLED));
+
+        // the good code is not accepted anymore
+        $this->assertEquals(RequestException::CODE_TOO_MANY_ATTEMPTS, $this->checkCodeAndGetError($requests, $reqId, $code));
+        $this->assertEquals(0, $requests->getRequest($reqId)->getRemainingAttempts());
+    }
+
+    public function testFakeRequestBehavesLikeRealRequest()
+    {
+        $requests = new Requests();
+        $ttl = new \DateInterval('PT5M');
+        $fakeReq = $requests->createFakeRequest(UserRequest::TYPE_RECOVERY_ACCOUNT, $ttl);
+        $realReq = $requests->createRequest(UserRequest::TYPE_RECOVERY_ACCOUNT, 'gilbert', 'gilbert@example.com', $ttl);
+        $this->assertEquals(Requests::DEFAULT_MAX_ATTEMPTS, $fakeReq->getRemainingAttempts());
+
+        // same errors for wrong codes, then when there are no more attempts
+        for ($i = 1; $i <= Requests::DEFAULT_MAX_ATTEMPTS + 1; $i++) {
+            $realError = $this->checkCodeAndGetError($requests, $realReq->getRequestId(), 'bad');
+            $fakeError = $this->checkCodeAndGetError($requests, $fakeReq->getRequestId(), 'bad');
+            $this->assertEquals($realError, $fakeError, 'attempt '.$i);
+            $this->assertEquals(
+                ($i < Requests::DEFAULT_MAX_ATTEMPTS ? RequestException::CODE_BAD_CONFIRMATION_CODE : RequestException::CODE_TOO_MANY_ATTEMPTS),
+                $fakeError, 'attempt '.$i);
+        }
+    }
+
+    public function testFakeRequestNeverAcceptsCode()
+    {
+        $requests = new Requests();
+        $fakeReq = $requests->createFakeRequest(UserRequest::TYPE_RECOVERY_ACCOUNT);
+        // even with the right code (taken from the database, as nobody knows it)
+        $db = \jDb::getConnection();
+        $code = '123456';
+        $db->exec('UPDATE auth_user_requests SET req_code = '.$db->quote(password_hash($code, PASSWORD_DEFAULT)).
+            ' WHERE req_id = '.$db->quote($fakeReq->getRequestId()));
+        $this->assertEquals(RequestException::CODE_BAD_CONFIRMATION_CODE,
+            $this->checkCodeAndGetError($requests, $fakeReq->getRequestId(), $code));
+    }
 }
