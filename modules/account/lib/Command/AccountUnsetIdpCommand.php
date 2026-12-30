@@ -56,7 +56,7 @@ class AccountUnsetIdpCommand extends \Jelix\Scripts\ModuleCommandAbstract
             throw new \Exception('The account '.$accountName.' does not exist');
         }
 
-        if (!$manager->isAccountUsingIdp($account->getAccountId(), 'loginpass')) {
+        if (!$manager->isAccountUsingIdp($account->getAccountId(), $idpId)) {
             $output->writeln('The account '.$accountName.' does not use the given identity provider');
             return 1;
         }

@@ -56,7 +56,7 @@ class AccountSetIdpCommand extends \Jelix\Scripts\ModuleCommandAbstract
             throw new \Exception('The account '.$accountName.' does not exist');
         }
 
-        if ($manager->isAccountUsingIdp($account->getAccountId(), 'loginpass')) {
+        if ($manager->isAccountUsingIdp($account->getAccountId(), $idpId)) {
             throw new \Exception('The account '.$accountName.' has already a login into the given identity provider');
         }
         $idpManager = \jAuthentication::manager();
