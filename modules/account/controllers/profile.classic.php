@@ -34,8 +34,7 @@ class profileCtrl extends jController {
 
         $tpl = new \jTpl();
         $tpl->assign('form', $form);
-        $evResponse = jEvent::notify('CanAccountBeDeleted', array('account' => $currentUser));
-        $tpl->assign('allowDelete', $evResponse->allResponsesByKeyAreTrue('allowDelete'));
+        $tpl->assign('allowDelete', $this->canAccountBeDeleted($currentUser));
 
         // ProfileViewPageEvent allowing to extend page content
         $profileEvent = new ProfileViewPageEvent($tpl);
@@ -130,29 +129,65 @@ class profileCtrl extends jController {
         }
     }
 
+    /**
+     * Modules should allow explicitly the deletion, by responding to the event CanAccountBeDeleted
+     */
+    protected function canAccountBeDeleted(Account $account): bool
+    {
+        $evResponse = jEvent::notify('CanAccountBeDeleted', array('account' => $account));
+        return (bool) $evResponse->allResponsesByKeyAreTrue('allowDelete');
+    }
+
+    /**
+     * Displays the page to confirm the deletion of the account.
+     */
     public function delete()
     {
-        $rep = $this->getResponse('redirect');
+        $account = (new Manager())->getCurrentUserAccount();
+        if (!$account || !$this->canAccountBeDeleted($account)) {
+            return $this->redirect('account~profile:index');
+        }
 
+        $rep = $this->getResponse('html');
+        $tpl = new jTpl();
+        $tpl->assign('form', jForms::create('account~profile_delete', $account->getAccountId()));
+        $tpl->assign('deleteText', jLocale::get('account~account.profile.delete.text', $account->getUserName()));
+        $rep->body->assign('MAIN', $tpl->fetch('account~profile_delete'));
+        return $rep;
+    }
+
+    /**
+     * Deletes the account, after the confirmation by the user.
+     */
+    public function confirmdelete()
+    {
         $manager = new Manager();
         $account = $manager->getCurrentUserAccount();
-        if (!$account) {
-            $rep->action = 'account~profile:index';
-
-            return $rep;
+        if (!$account || !$this->canAccountBeDeleted($account)) {
+            return $this->redirect('account~profile:index');
         }
-        $user = jAuthentication::getCurrentUser();
-        $idpAccountList = $manager->searchIdpUsedByAccount($account->getAccountId());
+
+        // the form contains a token against CSRF, checked by jForms::fill()
+        if (!$this->request->isPostMethod()
+            || !jForms::fill('account~profile_delete', $account->getAccountId())
+        ) {
+            return $this->redirect('account~profile:delete');
+        }
+        jForms::destroy('account~profile_delete', $account->getAccountId());
+
+        // records are read before deleting them. The ids of the user should be those of the links,
+        // not those of the current session, which come from only one of identity providers.
+        $idpAccountList = iterator_to_array($manager->searchIdpUsedByAccount($account->getAccountId()), false);
         foreach($idpAccountList as $idpAccount) {
             $idpId = $idpAccount->idp_id;
-            $manager->detachAccountFromIdp($account->getAccountId(), $idpId, $user->getIdpUserId());
+            $manager->detachAccountFromIdp($account->getAccountId(), $idpId, $idpAccount->idp_user_id);
             if ($idpId == 'loginpass') {
                 /** @var loginpassIdentityProvider $loginpassIDP */
                 $loginpassIDP = jAuthentication::manager()->getIdpById('loginpass');
-                $backend = $loginpassIDP->getManager()->getBackendHavingUser($user->getLogin());
+                $backend = $loginpassIDP->getManager()->getBackendHavingUser($idpAccount->idp_user_id);
                 if (!is_null($backend)) {
                     try{
-                        $loginpassIDP->getManager()->deleteUser($user->getLogin(), $backend->getRegisterKey());
+                        $loginpassIDP->getManager()->deleteUser($idpAccount->idp_user_id, $backend->getRegisterKey());
                     } catch (\Exception $e) {
                         // Log ?
                     }
