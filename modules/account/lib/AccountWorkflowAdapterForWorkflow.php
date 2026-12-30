@@ -66,8 +66,7 @@ class AccountWorkflowAdapterForWorkflow implements AccountWorkflowAdapterInterfa
         $isAccountAutoCreationAllowed = $this->isAccountAutoCreationAllowed();
 
         // search an existing account having the same username or the same email
-        $searchMode = $this->accountLinking->getSearchMode($idpId,
-            $workflowState->getWorkflowFeature(AccountWorkflowAdapterInterface::WORKFLOW_FEATURE_ACCOUNT_SEARCH));
+        $searchMode = $this->getSearchMode($workflowState);
         $account = $this->searchExistingAccount($authUser, $idpId, $searchMode);
         if ($account) {
             $linkingMode = $this->accountLinking->getLinkingMode($idpId);
@@ -138,6 +137,17 @@ class AccountWorkflowAdapterForWorkflow implements AccountWorkflowAdapterInterfa
     }
 
     /**
+     * @return string one of AccountLinking::SEARCH_* constants
+     */
+    protected function getSearchMode(WorkflowState $workflowState) : string
+    {
+        return $this->accountLinking->getSearchMode(
+            $workflowState->getIdpId(),
+            $workflowState->getWorkflowFeature(AccountWorkflowAdapterInterface::WORKFLOW_FEATURE_ACCOUNT_SEARCH)
+        );
+    }
+
+    /**
      * Search an existing account corresponding to the authenticated user,
      * that is not linked to the identity provider.
      *
@@ -205,7 +215,12 @@ class AccountWorkflowAdapterForWorkflow implements AccountWorkflowAdapterInterfa
     public function getActionToLinkAccount(WorkflowState $workflowState) : ?WorkflowAction
     {
         $authUser = $workflowState->getTemporaryUser();
-        $account = $this->accountManager->getAccountFromAuthUser($authUser);
+        // it should be the same account as the one found by searchAccount()
+        $account = $this->searchExistingAccount(
+            $authUser,
+            $workflowState->getIdpId(),
+            $this->getSearchMode($workflowState)
+        );
         if (!$account) {
             throw new StepException(
                 \jLocale::get('account~account.error.no.account', $authUser->getLogin())

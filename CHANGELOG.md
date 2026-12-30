@@ -48,6 +48,8 @@ Fixes:
 - Security: during a password reset with an unknown email, the fake request could be distinguished
   from a real request (other error message, email in the link to send a new code), so it was possible
   to know if an email is known by the application. A fake request behaves now like a real one.
+- When an existing account was found by email, the confirmation code was sent for the account having
+  the username given by the identity provider, instead of the account having the email.
 - `Workflow::cancel()`: the reason was lost when the `fail` transition was applied.
 - When a step of the workflow fails with a `StepException`, the workflow goes now to the
   `auth_fail` step, so the error message is stored with `jMessage`, and the login page

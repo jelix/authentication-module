@@ -29,10 +29,14 @@ class accountLinkingTest extends TestCase
         $this->savedLinkingConfig = $config->{'accounts:linking'} ?? null;
         $this->savedSearchConfig = $config->{'accounts:search'} ?? null;
         $_SESSION = [];
+        // jUrl needs a coordinator
+        jApp::saveContext();
+        jApp::setCoord(new jCoordinator('', false));
     }
 
     public function tearDown(): void
     {
+        jApp::restoreContext();
         $config = jApp::config();
         $config->accounts = $this->savedAccountsConfig;
         $config->{'accounts:linking'} = $this->savedLinkingConfig;
@@ -339,5 +343,30 @@ class accountLinkingTest extends TestCase
         ));
         $this->expectException(StepException::class);
         $this->searchAccount($authUser);
+    }
+
+    public function testActionToLinkAccountFoundByEmail()
+    {
+        $account = $this->createAccount();
+        // another account has the username given by the idp
+        $manager = new Manager();
+        $manager->saveNewAccount($manager->createAccountRecordObject('link_test_user2', 'other2@example.com'));
+        $this->setLinkingConfig('email', null);
+        $this->setSearchConfig(null, null);
+
+        $authUser = new AuthUser('ext-49', array(
+            IdentityAttributes::UserName => 'link_test_user2',
+            IdentityAttributes::Email => 'link_test_user@example.com',
+        ));
+        $state = new WorkflowState($authUser, 'extidp');
+        $adapter = new AccountWorkflowAdapterForWorkflow();
+        $this->assertEquals(AccountWorkflowAdapterInterface::SEARCH_RESULT_ACCOUNT_TO_LINK, $adapter->searchAccount($state));
+
+        $action = $adapter->getActionToLinkAccount($state);
+        parse_str(parse_url($action->getUrl(), PHP_URL_QUERY), $params);
+        $request = (new AccountLinking())->getPendingRequest($params['request_id'], 'extidp', $authUser);
+        $this->assertNotNull($request);
+        $this->assertEquals($account->getUserName(), $request->getLogin());
+        $this->assertEquals('link_test_user@example.com', $request->getEmail());
     }
 }
